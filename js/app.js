@@ -331,7 +331,7 @@ function showCert(p){
     <div class="cert-logo">${mascot("cheer",70)}</div><small>شهادة إتمام</small><h2>${esc(S.name)}</h2>
     <p>أتمّ بنجاح دورة</p><h3>${PATHS[p].t}</h3><p class="muted">بنتيجة ${Math.round(S.exams[p]*100)}% في الاختبار النهائي</p>
     <div class="cert-f"><span>AI <b>Nile</b></span><span>${d}</span></div></div></div>
-    <button class="btn full" style="margin-top:12px" onclick="shareText('أتممت دورة «${PATHS[p].t}» على AI Nile بنتيجة ${Math.round(S.exams[p]*100)}% 🎓')">${ic("share")} شارك إنجازك</button>`);
+    <button class="btn full" style="margin-top:12px" onclick="shareCertImg(${p})">${ic("share")} شارك إنجازك</button>`);
 }
 
 // ── التدريب ─────────────────────────────────────────────
@@ -356,7 +356,7 @@ function vMe(){
   <h3>آخر 7 أيام</h3><div class="stat weekc">${bars}</div>
   <h3>الإنجازات <span class="muted">${Object.keys(S.ach).length}/${ACHIEVEMENTS.length}</span></h3>
   <div class="grid3">${ACHIEVEMENTS.map(a=>{const o=S.ach[a.id];return `<div class="badge ${o?"on":"off"}" title="${a.d}"><span class="ico">${ic(o?a.ic:"lock")}</span><b>${a.t}</b><span>${a.d}</span></div>`}).join("")}</div>
-  <button class="btn ghost full" style="margin-top:14px" onclick="shareProgress()">${ic("share")} شارك تقدّمك</button>
+  <button class="btn ghost full" style="margin-top:14px" onclick="shareProgressImg()">${ic("share")} شارك تقدّمك</button>
   <h3>الاشتراك</h3>
   ${isPro()?`<div class="row"><span class="ico go">${ic("gem")}</span><span class="t"><b>AI Nile Pro مفعّل</b><span>شكراً لدعمك 💙</span></span><button class="link" onclick="Billing.manage()">إدارة</button></div>`
     :`<button class="row" style="width:100%" onclick="openPaywall()"><span class="ico go">${ic("gem")}</span><span class="t" style="text-align:right"><b>ترقية إلى Pro</b><span>كل الدورات والشهادات بلا إعلانات</span></span>${ic("back")}</button>`}
