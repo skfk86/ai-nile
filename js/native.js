@@ -59,7 +59,7 @@ function giveBonus(i) {
 
 // إعلان بيني — كل 3 دروس مكتملة
 async function maybeInterstitial() {
-  if (isPro()) return;
+  if (paidPro()) return;
   _completedSinceAd++;
   if (_completedSinceAd < 3) return;
   _completedSinceAd = 0;
@@ -111,7 +111,7 @@ async function scheduleCapacitorDailyNotification(ln) {
           schedule: {
             on: { hour: 8, minute: 0 },
             repeats: true,
-            allowWhileIdle: true
+            allowWhileIdle: false
           },
           smallIcon: 'ic_launcher',
           iconColor: '#27b5a3'
