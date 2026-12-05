@@ -32,7 +32,9 @@ function streak(s){let c=0,d=new Date();if(!s.days[dk(d)])d.setDate(d.getDate()-
 const LEVELS=[[0,"مستكشف"],[100,"متعلّم"],[300,"مُجرِّب"],[600,"صانع"],[1000,"محترف"],[1600,"خبير"],[2400,"سيد النيل"]];
 function level(x=xp(S)){let k=0;LEVELS.forEach((l,j)=>{if(x>=l[0])k=j});const nx=LEVELS[k+1];
   return {n:k+1,t:LEVELS[k][1],cur:x-LEVELS[k][0],need:nx?nx[0]-LEVELS[k][0]:1,max:!nx}}
-const isPro=()=>!!S.pro;
+const billingOn=()=>!Billing.native()||!!RC_KEY;   // داخل التطبيق بلا مفتاح RevenueCat: لا اشتراك، والمحتوى كله مفتوح
+const isPro=()=>!!S.pro||!billingOn();               // الوصول للمحتوى
+const paidPro=()=>!!S.pro;                           // اشتراك مدفوع فعلياً (يُخفي الإعلانات)
 const pathLocked=p=>PATHS[p].pro?!isPro():xp(S)<(PATH_UNLOCK[p]||0);
 const lessonLocked=i=>pathLocked(L[i].p);
 const qsOf=i=>[L[i].quiz,...(L[i].qs||[])].filter(Boolean).map((q,k)=>({...q,id:i+":"+k,li:i}));
@@ -67,7 +69,7 @@ function confetti(){
 const bubble=(mood,text,size=72)=>`<div class="say"><div class="say-m">${mascot(mood,size)}</div><div class="say-b">${text}</div></div>`;
 const ring=(pct,size,label,col="var(--go)")=>{const r=size/2-6,C=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="ring"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="7"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,pct))}" transform="rotate(-90 ${size/2} ${size/2})"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-size="${size/5}" font-weight="700">${label}</text></svg>`};
 const nQ=n=>n===1?"سؤال واحد":n===2?"سؤالان":n<=10?n+" أسئلة":n+" سؤالاً";
-const proTag=`<span class="pro-tag">${ic("gem")}PRO</span>`;
+const proTag=()=>billingOn()?`<span class="pro-tag">${ic("gem")}PRO</span>`:"";
 
 // ── طبقات فوق بعض (للرجوع) ─────────────────────────────
 const stack=[];
@@ -89,6 +91,7 @@ function go(k){tab=k;render();$("main").scrollTop=0}
 
 function render(){
   $("sk").textContent=streak(S);
+  $("probtn").style.display=billingOn()?"":"none";
   $("probtn").innerHTML=isPro()?`${ic("gem")}<span>PRO</span>`:`${ic("gem")}<span>اشترك</span>`;
   $("probtn").classList.toggle("is",isPro());
   $("nav").innerHTML=TABS.map(([k,t,i])=>`<button class="${tab===k?"on":""}" onclick="go('${k}')" aria-label="${t}">${ic(i)}<span>${t}</span></button>`).join("");
@@ -122,7 +125,7 @@ function courseCard(p){
   const sub=lk?(P.pro?"متاحة مع Pro":`🔒 تُفتح عند ${PATH_UNLOCK[p]} XP`):c===n?"✓ مكتملة":`${c}/${n} دروس`;
   return `<button class="course${lk?" lk":""}" style="--c:${col}" onclick="openCourse(${p})">
     <span class="course-ic">${ic(lk&&!P.pro?"lock":P.ic)}</span>
-    <span class="t"><b>${P.t} ${P.pro?proTag:""}</b><span>${P.d}</span>
+    <span class="t"><b>${P.t} ${P.pro?proTag():""}</b><span>${P.d}</span>
     <span class="bar"><i style="width:${c/n*100}%"></i></span><span class="course-sub">${sub}</span></span></button>`;
 }
 function vCourses(){
@@ -130,13 +133,13 @@ function vCourses(){
   return `<div class="ph"><h2>الدورات</h2><span class="muted">${PATHS.length} دورات · ${L.length} درساً</span></div>
   <div class="srch">${ic("search")}<input type="search" placeholder="ابحث عن درس…" aria-label="بحث" oninput="searchL(this.value)"></div><div id="sres"></div>
   <div id="clist"><h3>الدورات الأساسية</h3>${free.map(courseCard).join("")}
-  <h3>دورات Pro ${proTag}</h3>${pro.map(courseCard).join("")}</div>`;
+  <h3>دورات Pro ${proTag()}</h3>${pro.map(courseCard).join("")}</div>`;
 }
 function searchL(q){
   q=q.trim().toLowerCase();$("clist").style.display=q?"none":"";
   if(!q){$("sres").innerHTML="";return}
   const r=L.map((l,i)=>i).filter(i=>(L[i].t+" "+PATHS[L[i].p].t).toLowerCase().includes(q));
-  $("sres").innerHTML=r.length?r.map(lrow).join(""):bubble("think","ملقتش دروس بالاسم ده… جرّب كلمة تانية",64);
+  $("sres").innerHTML=r.length?r.map(lrow).join(""):bubble("think","لم أجد دروساً بهذا الاسم… جرّب كلمة أخرى",64);
 }
 function lrow(i){
   const l=L[i],d=S.done[i],lk=lessonLocked(i);
@@ -150,11 +153,11 @@ function renderCourse(p){
   const P=PATHS[p],ids=lessonsOf(p),c=pc(S,p),lk=pathLocked(p),col=PCOL[p%PCOL.length];
   $("coursetitle").textContent=P.t;
   let firstOpen=ids.find(i=>!S.done[i]);
-  let o=`<div class="chero" style="--c:${col}"><div class="chero-ic">${ic(P.ic)}</div><h2>${P.t} ${P.pro?proTag:""}</h2><p>${P.d}</p>
+  let o=`<div class="chero" style="--c:${col}"><div class="chero-ic">${ic(P.ic)}</div><h2>${P.t} ${P.pro?proTag():""}</h2><p>${P.d}</p>
     <div class="chips"><span>${ic("book")} ${ids.length} دروس</span><span>${ic("clock")} ${ids.reduce((a,i)=>a+L[i].m,0)} دقيقة</span><span>${ic("spark")} ${ids.reduce((a,i)=>a+qsOf(i).length,0)} سؤالاً</span></div>
     <div class="bar"><i style="width:${c/ids.length*100}%"></i></div></div>`;
   if(lk)o+=P.pro?`${bubble("wink",niloSay("pro"),70)}<button class="btn full" onclick="openPaywall()">${ic("gem")} افتح الدورة مع Pro</button>`
-              :bubble("think",`المسار ده بيتفتح عند ${PATH_UNLOCK[p]} XP — فاضلك ${PATH_UNLOCK[p]-xp(S)} XP بس!`,70);
+              :bubble("think",`يُفتح هذا المسار عند ${PATH_UNLOCK[p]} XP — تبقّى لك ${PATH_UNLOCK[p]-xp(S)} XP فقط!`,70);
   o+=`<div class="map">`;
   ids.forEach((i,k)=>{
     const d=S.done[i],cur=i===firstOpen&&!lk,side=["c","r","c","l"][k%4];
@@ -196,7 +199,7 @@ function openL(i){
   openLP(l.t,`${pos}/${ids.length}`,pos/ids.length*100);
   $("lbody").innerHTML=`<div class="lmeta" style="--c:${PCOL[l.p%PCOL.length]}"><span>${PATHS[l.p].t}</span><span>${ic("clock")} ${l.m} دقائق</span><span>${ic("spark")} ${nQ(R.qs.length)}</span></div>`
     +renderBlocks(l)
-    +`<div class="readyq">${bubble("happy",S.done[i]?"راجعت الدرس؟ تقدر تعيد الاختبار للتثبيت 💪":`فهمت الدرس؟ يلا نختبر نفسك بـ ${nQ(R.qs.length)}!`,64)}</div>`;
+    +`<div class="readyq">${bubble("happy",S.done[i]?"راجعت الدرس؟ يمكنك إعادة الاختبار لتثبيت المعلومات 💪":`هل فهمت الدرس؟ هيا نختبر فهمك بـ ${nQ(R.qs.length)}!`,64)}</div>`;
   $("lcomplete").innerHTML=`<button class="btn full" onclick="startQuiz()">${ic("spark")} ابدأ الاختبار</button>`;
   $("lbody").scrollTop=0;
 }
@@ -207,7 +210,7 @@ function showQ(){
   $("lpnum").textContent=`${R.k+1}/${n}`;$("lprogi").style.width=(R.k/n*100)+"%";
   const sub=R.mode==="lesson"?L[R.li].t:R.mode==="exam"?`الاختبار النهائي · ${PATHS[R.p].t}`:L[q.li].t;
   $("lbody").innerHTML=`<div class="qwrap"><div class="qdots">${R.qs.map((_,j)=>`<i class="${j<R.k?"d":j===R.k?"c":""}"></i>`).join("")}</div>
-    <div id="qnilo">${bubble("think",R.mode==="exam"?"ركّز… كل سؤال بيفرق 🎯":"اقرا السؤال كويس 👀",60)}</div>
+    <div id="qnilo">${bubble("think",R.mode==="exam"?"ركّز… كل سؤال يصنع فرقاً 🎯":"اقرأ السؤال جيداً 👀",60)}</div>
     <div class="quiz"><span class="muted qsub">${sub}</span><p class="qq">${q.q}</p>
     ${q.opts.map((o,k)=>`<button class="qopt${q.opts.length===2?" tf":""}" id="qo${k}" onclick="selQ(${k})"><span class="qn">${q.opts.length===2?(k?"✗":"✓"):AL[k]}</span><span>${o}</span></button>`).join("")}
     <div id="qfb" class="qfb"></div></div></div>`;
@@ -227,7 +230,7 @@ function useHint(){
   const k=wrong[Math.floor(Math.random()*wrong.length)];R.hidden.push(k);
   if(!isPro()){S.hints[today()]=(S.hints[today()]||0)+1;save()}
   const el=$("qo"+k);el.classList.add("gone");el.disabled=true;if(R.sel===k)R.sel=null;
-  $("qnilo").innerHTML=bubble("wink","شلت لك إجابة غلط… الباقي عليك 😉",60);qFooter();
+  $("qnilo").innerHTML=bubble("wink","حذفت لك إجابة خاطئة… والباقي عليك 😉",60);qFooter();
 }
 function checkQ(){
   if(R.sel===null){$("qfb").className="qfb err";$("qfb").textContent="اختر إجابة أولاً.";return}
@@ -267,7 +270,7 @@ function finishLesson(){
     ${goalHit?`<div class="goal-hit">${ic("target")} حققت هدفك اليومي! 🎉</div>`:""}
     ${nw.length?`<div class="goal-hit">${ic("trophy")} إنجاز جديد: ${nw.join("، ")}</div>`:""}
   </div>`;
-  const reward=!isPro()&&S.done[i]&&!S.rewarded[i]?`<button class="btn ghost full" id="rbtn" onclick="showRewarded(${i})">🎬 شاهد إعلاناً واحصل على +20 XP</button>`:"";
+  const reward=!paidPro()&&S.done[i]&&!S.rewarded[i]?`<button class="btn ghost full" id="rbtn" onclick="showRewarded(${i})">🎬 شاهد إعلاناً واحصل على +20 XP</button>`:"";
   $("lcomplete").innerHTML=(pd?`<button class="btn full" onclick="startExam(${p})">${ic("trophy")} خذ الاختبار النهائي</button>`
     :nx>=0?`<button class="btn full" onclick="openL(${nx})">الدرس التالي ←</button>`:`<button class="btn full" onclick="closeTop()">تم</button>`)+reward;
   if(!was)maybeInterstitial();
@@ -339,9 +342,9 @@ function vPractice(){
   const wc=Object.keys(S.wrong).length,revd=S.rev[today()];
   let o=`<div class="ph"><h2>التدريب</h2></div>${bubble("happy",niloSay("review"),72)}
   <button class="card big" onclick="startReview()"><span class="ico go">${ic("brain")}</span><span class="t"><b>المراجعة اليومية</b><span>${revd?(isPro()?"راجعت اليوم ✓ — راجع مجدداً بلا حدود":"راجعت اليوم ✓ — مراجعات إضافية مع Pro"):"5 أسئلة من دروسك · حتى +10 XP"}</span></span>${ic("back")}</button>
-  <button class="card big" onclick="startReview(true)"><span class="ico" style="color:#ef7d57">${ic("target")}</span><span class="t"><b>مراجعة أخطائي ${isPro()?"":proTag}</b><span>${wc?`${wc} سؤالاً تحتاج تثبيتاً`:"لا توجد أخطاء حالياً 🎯"}</span></span>${ic("back")}</button>
+  <button class="card big" onclick="startReview(true)"><span class="ico" style="color:#ef7d57">${ic("target")}</span><span class="t"><b>مراجعة أخطائي ${isPro()?"":proTag()}</b><span>${wc?`${wc} سؤالاً تحتاج تثبيتاً`:"لا توجد أخطاء حالياً 🎯"}</span></span>${ic("back")}</button>
   <h3>الاختبارات النهائية</h3>`;
-  o+=PATHS.map((P,p)=>{const lk=pathLocked(p),ex=S.exams[p];return `<button class="card${lk?" lk":""}" onclick="${lk?`lockedTap(${p})`:`startExam(${p})`}"><span class="ico" style="color:${PCOL[p%PCOL.length]}">${ic(ex>=PASS?"award":lk?"lock":"trophy")}</span><span class="t"><b>${P.t} ${P.pro?proTag:""}</b><span>${ex!=null?`أفضل نتيجة ${Math.round(ex*100)}%${ex>=PASS?" · ناجح ✓":""}`:`${EXAM_N} أسئلة · النجاح ${PASS*100}%`}</span></span>${ic("back")}</button>`}).join("");
+  o+=PATHS.map((P,p)=>{const lk=pathLocked(p),ex=S.exams[p];return `<button class="card${lk?" lk":""}" onclick="${lk?`lockedTap(${p})`:`startExam(${p})`}"><span class="ico" style="color:${PCOL[p%PCOL.length]}">${ic(ex>=PASS?"award":lk?"lock":"trophy")}</span><span class="t"><b>${P.t} ${P.pro?proTag():""}</b><span>${ex!=null?`أفضل نتيجة ${Math.round(ex*100)}%${ex>=PASS?" · ناجح ✓":""}`:`${EXAM_N} أسئلة · النجاح ${PASS*100}%`}</span></span>${ic("back")}</button>`}).join("");
   return o;
 }
 
@@ -350,24 +353,27 @@ function vMe(){
   const lv=level();
   let bars="";for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const v=S.days[dk(d)]||0;bars+=`<div class="wk"><div><i style="height:${Math.max(8,Math.min(100,v/Math.max(1,S.goal)*100))}%;${v?"":"background:var(--s2)"}"></i></div><span>${["ح","ن","ث","ر","خ","ج","س"][d.getDay()]}</span></div>`}
   const mins=L.reduce((a,l,i)=>a+(S.done[i]?l.m:0),0);
-  return `<div class="prof"><div class="prof-av">${mascot(isPro()?"wink":"happy",84)}</div><div><h2>${S.name?esc(S.name):"متعلّم النيل"} ${isPro()?proTag:""}</h2><span class="muted">المستوى ${lv.n} · ${lv.t} · ${xp(S)} XP</span>
+  return `<div class="prof"><div class="prof-av">${mascot(isPro()?"wink":"happy",84)}</div><div><h2>${S.name?esc(S.name):"متعلّم النيل"} ${paidPro()?proTag():""}</h2><span class="muted">المستوى ${lv.n} · ${lv.t} · ${xp(S)} XP</span>
     <button class="link" onclick="editName()">${ic("edit")} ${S.name?"تعديل الاسم":"أضف اسمك"}</button></div></div>
   <div class="grid2"><div class="stat">${ic("zap")}<b>${xp(S)}</b><span>نقاط الخبرة</span></div><div class="stat">${ic("flame")}<b>${streak(S)}</b><span>أيام متتالية</span></div><div class="stat">${ic("book")}<b>${nd(S)}/${L.length}</b><span>دروس مكتملة</span></div><div class="stat">${ic("clock")}<b>${mins}</b><span>دقيقة تعلّم</span></div></div>
   <h3>آخر 7 أيام</h3><div class="stat weekc">${bars}</div>
   <h3>الإنجازات <span class="muted">${Object.keys(S.ach).length}/${ACHIEVEMENTS.length}</span></h3>
   <div class="grid3">${ACHIEVEMENTS.map(a=>{const o=S.ach[a.id];return `<div class="badge ${o?"on":"off"}" title="${a.d}"><span class="ico">${ic(o?a.ic:"lock")}</span><b>${a.t}</b><span>${a.d}</span></div>`}).join("")}</div>
   <button class="btn ghost full" style="margin-top:14px" onclick="shareProgressImg()">${ic("share")} شارك تقدّمك</button>
-  <h3>الاشتراك</h3>
-  ${isPro()?`<div class="row"><span class="ico go">${ic("gem")}</span><span class="t"><b>AI Nile Pro مفعّل</b><span>شكراً لدعمك 💙</span></span><button class="link" onclick="Billing.manage()">إدارة</button></div>`
+  ${billingOn()?`<h3>الاشتراك</h3>
+  ${paidPro()?`<div class="row"><span class="ico go">${ic("gem")}</span><span class="t"><b>AI Nile Pro مفعّل</b><span>شكراً لدعمك 💙</span></span><button class="link" onclick="Billing.manage()">إدارة</button></div>`
     :`<button class="row" style="width:100%" onclick="openPaywall()"><span class="ico go">${ic("gem")}</span><span class="t" style="text-align:right"><b>ترقية إلى Pro</b><span>كل الدورات والشهادات بلا إعلانات</span></span>${ic("back")}</button>`}
-  <button class="row" style="width:100%" onclick="Billing.restore()"><span class="ico">${ic("refresh")}</span><span class="t" style="text-align:right"><b>استعادة المشتريات</b></span></button>
+  <button class="row" style="width:100%" onclick="Billing.restore()"><span class="ico">${ic("refresh")}</span><span class="t" style="text-align:right"><b>استعادة المشتريات</b></span></button>`:""}
   <h3>الإعدادات</h3>
   <div class="row"><span class="ico">${ic("moon")}</span><span class="t"><b>السمة</b></span><div class="seg">${[["auto","تلقائي"],["dark","داكن"],["light","فاتح"]].map(([v,t])=>`<button class="${S.theme===v?"on":""}" onclick="S.theme='${v}';save();applyTheme();render()">${t}</button>`).join("")}</div></div>
   <div class="row"><span class="ico">${ic("target")}</span><span class="t"><b>الهدف اليومي</b><span>دروس في اليوم</span></span><div class="seg">${[1,2,3,5].map(v=>`<button class="${S.goal===v?"on":""}" onclick="S.goal=${v};save();render()">${v}</button>`).join("")}</div></div>
   <div class="row"><span class="ico">${ic("bell")}</span><span class="t"><b>تذكير يومي</b><span>كل يوم الساعة 8:00 صباحاً</span></span><button class="sw ${S.notif?"on":""}" onclick="toggleDailyNotification()" aria-label="التذكير اليومي"></button></div>
   <button class="row" style="width:100%;color:#ff8a80" onclick="resetAll()"><span class="ico" style="color:#ff8a80">${ic("trash")}</span><span class="t" style="text-align:right"><b>إعادة ضبط التقدم</b><span>حذف الدروس والإنجازات (الاشتراك لا يتأثر)</span></span></button>
+  <button class="row" style="width:100%" onclick="openUrl(PRIVACY_URL)"><span class="ico">${ic("lock")}</span><span class="t" style="text-align:right"><b>سياسة الخصوصية</b></span>${ic("back")}</button>
   <p class="muted" style="text-align:center;margin:18px 0 6px">AI Nile · الإصدار 3.0<br>علي القاسم · صُنع بشغف 🌊</p>`;
 }
+const PRIVACY_URL="https://skfk86.github.io/ai-nile/privacy-policy.html";
+function openUrl(u){window.open(u,"_system")}
 function editName(){const n=prompt("اسمك:",S.name||"");if(n===null)return;S.name=n.trim().slice(0,40);save();render()}
 function resetAll(){if(!confirm("سيتم حذف تقدمك بالكامل. متأكد؟"))return;Object.assign(S,{done:{},days:{},ach:{},bonusXp:0,rewarded:{},quizOk:{},rev:{},wrong:{},hints:{},exams:{}});save();render();toast("تمت إعادة ضبط التقدم")}
 async function shareText(t){
@@ -430,7 +436,7 @@ const PRO_FEATS=[["route",`${PRO_PATHS.length} دورات احترافية`,`${P
 ["x","بلا إعلانات","تعلّم بتركيز كامل بدون مقاطعة"]];
 let plan="ANNUAL";
 function openPaywall(reason){
-  const why={hint:"خلصت تلميحات اليوم المجانية 😅",cert:"الشهادات متاحة لمشتركي Pro 🎓",mistakes:"مراجعة الأخطاء من مزايا Pro 🎯",review:"راجعت اليوم! المراجعات الإضافية مع Pro 🧠"}[reason];
+  const why={hint:"انتهت تلميحات اليوم المجانية 😅",cert:"الشهادات متاحة لمشتركي Pro 🎓",mistakes:"مراجعة الأخطاء من مزايا Pro 🎯",review:"راجعت اليوم! المراجعات الإضافية مع Pro 🧠"}[reason];
   const pm=Billing.price("MONTHLY"),py=Billing.price("ANNUAL");
   openSheet(`<div class="pw"><div class="pw-m">${mascot("cheer",110)}</div>
     <h2>AI Nile <span class="gold">Pro</span></h2><p class="muted">${why||"اطلق العنان لرحلتك الكاملة في الذكاء الاصطناعي"}</p>
@@ -448,9 +454,9 @@ function openPaywall(reason){
 function onboarding(){
   if(S.onboarded)return;
   openSheet(`<div class="pw"><div class="pw-m">${mascot("cheer",130)}</div><h2>أهلاً! أنا ${NILO_NAME} 🦛</h2>
-    <p>هكون رفيقك في تعلّم الذكاء الاصطناعي بالعربي: ${L.length} درساً، اختبارات، وشهادات.</p>
+    <p>سأكون رفيقك في تعلّم الذكاء الاصطناعي بالعربي: ${L.length} درساً، اختبارات، وشهادات.</p>
     <input id="obn" class="inp" placeholder="اسمك (اختياري)" maxlength="40">
     <p class="muted" style="margin:10px 0 6px">كم درساً في اليوم؟</p>
     <div class="seg big">${[1,2,3,5].map(v=>`<button class="${S.goal===v?"on":""}" onclick="S.goal=${v};this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${v}</button>`).join("")}</div>
-    <button class="btn full" style="margin-top:16px" onclick="S.name=($('obn').value||'').trim();S.onboarded=true;save();closeSheet();render()">يلا نبدأ 🚀</button></div>`);
+    <button class="btn full" style="margin-top:16px" onclick="S.name=($('obn').value||'').trim();S.onboarded=true;save();closeSheet();render()">هيا نبدأ 🚀</button></div>`);
 }

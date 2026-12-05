@@ -36,6 +36,18 @@ jobs:
           cp index.html icon.png www/
           cp -r css js www/
 
+      # ── معرّفات إعلانات AdMob الحقيقية من Secrets (وإلا تبقى التجريبية) ──
+      - name: Inject AdMob unit IDs
+        env:
+          RW: ${{ secrets.ADMOB_REWARDED_ID }}
+          IT: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          RC: ${{ secrets.REVENUECAT_ANDROID_KEY }}
+        run: |
+          [ -n "$RW" ] && sed -i "s|ca-app-pub-3940256099942544/5224354917|$RW|" www/js/native.js && echo "✓ rewarded"
+          [ -n "$IT" ] && sed -i "s|ca-app-pub-3940256099942544/1033173712|$IT|" www/js/native.js && echo "✓ interstitial"
+          [ -n "$RC" ] && sed -i "s|const RC_KEY=\"\";|const RC_KEY=\"$RC\";|" www/js/app.js && echo "✓ RevenueCat"
+          true
+
       - name: Add Android platform
         run: npx cap add android
 
@@ -60,7 +72,7 @@ jobs:
           sudo apt-get install -y imagemagick
 
           # إنشاء نسخة بدون شفافية
-          convert icon.png -background "#0d1464" -alpha remove -alpha off icon_full.png
+          convert icon.png -background "#071a2e" -alpha remove -alpha off icon_full.png
 
           # حذف الأيقونات الافتراضية (Capacitor 6 يستخدم WEBP)
           find android/app/src/main/res -name "ic_launcher*" -delete
@@ -83,7 +95,7 @@ jobs:
 
           # Background XML
           mkdir -p android/app/src/main/res/values
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0d1464</color>\n</resources>\n' \
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#071a2e</color>\n</resources>\n' \
             > android/app/src/main/res/values/ic_launcher_background.xml
 
           # Adaptive Icon XML
