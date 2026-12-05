@@ -33,8 +33,8 @@ jobs:
       - name: Prepare www folder
         run: |
           mkdir -p www
-          cp index.html www/index.html
-          cp icon.png www/icon.png
+          cp index.html icon.png www/
+          cp -r css js www/
 
       - name: Add Android platform
         run: npx cap add android
