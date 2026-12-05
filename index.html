@@ -111,6 +111,13 @@ h3{font-size:15px;margin:18px 0 9px;font-weight:700}
 @keyframes splashPop{0%{opacity:0;transform:scale(.7)}100%{opacity:1;transform:scale(1)}}
 @keyframes sdot{0%,80%,100%{transform:scale(0);opacity:.3}40%{transform:scale(1);opacity:1}}
 .sdot{width:10px;height:10px;border-radius:50%;background:#e6b450;animation:sdot 1.2s infinite ease-in-out}
+.srch{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:8px 12px;margin-bottom:6px}
+.srch input{flex:1;background:none;border:0;color:var(--tx);font:inherit;outline:none;min-width:0}
+.cf{position:absolute;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.cf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:cff 1.6s ease-in forwards}
+@keyframes cff{to{transform:translateY(110vh) rotate(720deg);opacity:.4}}
+.btn[disabled]{cursor:default}
+.rv-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -145,6 +152,7 @@ h3{font-size:15px;margin:18px 0 9px;font-weight:700}
 <symbol id="menu" viewBox="0 0 24 24"><path d="M4 12h16M4 6h16M4 18h16"/></symbol>
 <symbol id="flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
 <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
 <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="spark" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></symbol>
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
@@ -168,7 +176,7 @@ h3{font-size:15px;margin:18px 0 9px;font-weight:700}
 
 <div id="app">
   <header id="hdr">
-    <button class="ib" id="mb"><svg class="i"><use href="#menu"/></svg></button>
+    <button class="ib" id="mb" aria-label="القائمة"><svg class="i"><use href="#menu"/></svg></button>
     <h1>AI <b>Nile</b></h1>
     <div class="ib" style="color:var(--go);width:auto;padding:0 11px;display:flex;gap:4px;font-weight:700;font-size:14px"><svg class="i" style="width:18px;height:18px"><use href="#flame"/></svg><span id="sk">0</span></div>
   </header>
@@ -176,11 +184,11 @@ h3{font-size:15px;margin:18px 0 9px;font-weight:700}
   <nav id="nav"></nav>
   <div class="scrim" id="scrim"></div>
   <aside class="drawer" id="drawer"></aside>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <!-- Lesson Full Page -->
   <div id="lp">
     <header id="lphdr">
-      <button class="ib" onclick="closeLP()"><svg class="i"><use href="#back"/></svg></button>
+      <button class="ib" onclick="closeLP()" aria-label="رجوع"><svg class="i"><use href="#back"/></svg></button>
       <span id="lptitle" style="flex:1;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
       <span id="lpnum" class="muted" style="font-size:13px;white-space:nowrap"></span>
     </header>
@@ -852,11 +860,13 @@ const ACHIEVEMENTS=[
 
 const K="ainile.v2";
 const NOTIF_STORAGE_KEY="ainile_notif_8am";
-let S={done:{},days:{},goal:2,theme:"auto",notif:false,ach:{},bonusXp:0,rewarded:{}};
+let S={done:{},days:{},goal:2,theme:"auto",notif:false,ach:{},bonusXp:0,rewarded:{},quizOk:{},rev:{}};
 try{
   S=Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"));
   if(!S.rewarded || typeof S.rewarded!=="object") S.rewarded={};
   if(typeof S.bonusXp!=="number") S.bonusXp=0;
+  if(!S.quizOk||typeof S.quizOk!=="object") S.quizOk={};
+  if(!S.rev||typeof S.rev!=="object") S.rev={};
   const storedNotif=localStorage.getItem(NOTIF_STORAGE_KEY);
   if(storedNotif!==null){S.notif=storedNotif==="true"}
 }catch(e){}
@@ -867,9 +877,9 @@ const save=()=>{
   }catch(e){}
 };
 const nd=s=>Object.keys(s.done).length;
-const xp=s=>nd(s)*20 + (s.bonusXp||0);
+const xp=s=>nd(s)*20 + (s.bonusXp||0) + Object.keys(s.quizOk||{}).filter(k=>s.done[k]).length*5;
 const pc=(s,p)=>L.filter((l,i)=>l.p===p&&s.done[i]).length;
-const dk=d=>d.toISOString().slice(0,10);
+const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 function streak(s){let c=0,d=new Date();if(!s.days[dk(d)])d.setDate(d.getDate()-1);while(s.days[dk(d)]){c++;d.setDate(d.getDate()-1)}return c}
 function applyTheme(){const r=document.documentElement;S.theme==="auto"?r.removeAttribute("data-theme"):r.setAttribute("data-theme",S.theme)}
 
@@ -878,7 +888,7 @@ const TABS=[["lessons","الدروس","book"],["paths","المسارات","route
 const wave=pct=>{const y=100-Math.min(92,8+pct*0.84);return `<svg class="wv" viewBox="0 0 400 180" preserveAspectRatio="none"><g transform="translate(0,${y*1.4-40})"><path fill="#27b5a3" fill-opacity=".35" d="M0 20q50-26 100 0t100 0 100 0 100 0 100 0 100 0V200H0z"/></g><g transform="translate(0,${y*1.4-28})"><path fill="#e6b450" fill-opacity=".22" d="M0 20q50 22 100 0t100 0 100 0 100 0 100 0 100 0V200H0z" style="animation-duration:11s"/></g></svg>`};
 const lcard=(l,i)=>{
   const done=S.done[i], locked=!lessonUnlocked(i);
-  return `<button class="card${done?" done":""}${locked?" locked":""}" onclick="${locked?`showLock(${l.p})`:`openL(${i})`}" style="${locked?"opacity:.55":""}">
+  return `<button data-i="${i}" data-p="${l.p}" class="card lc${done?" done":""}${locked?" locked":""}" onclick="${locked?`showLock(${l.p})`:`openL(${i})`}" style="${locked?"opacity:.55":""}">
     <span class="ico" style="${locked?"background:var(--s2);color:var(--mu)":""}">${ic(done?"check":locked?"lock":l.ic)}</span>
     <span class="t"><b>${l.t}</b><span>${locked?`🔒 يحتاج ${PATH_UNLOCK[l.p]} XP لفتح المسار`:l.m+" دقائق · 20 XP"}</span></span>
     ${locked?"":ic("back")}</button>`;
@@ -894,29 +904,68 @@ function render(){
     const nextXP=nextLock>0?PATH_UNLOCK[nextLock]:0;
     const lockMsg=nextLock>0?`<div style="margin-top:10px;font-size:13px;opacity:.9">🔓 ${nextXP-xp(S)} XP للمسار التالي</div>`:'<div style="margin-top:10px;font-size:13px;opacity:.9">🎉 كل المسارات مفتوحة!</div>';
     h=`<div class="hero">${wave(pr)}<small>المستوى ${lv} · ${xp(S)} XP</small><h2>${nx<0?"أنجزت كل الدروس! 🎉":"تابع رحلتك مع الذكاء الاصطناعي"}</h2>${nx<0?"":`<button class="btn" onclick="openL(${nx})">${ic("book")}${L[nx].t}</button>`}${lockMsg}</div>`;
-    PATHS.forEach((_,k)=>{const ls=L.filter((l,i)=>l.p===k);if(ls.length){h+=`<h3>${PATHS[k].t}</h3>`;ls.forEach((l,j)=>h+=lcard(l,L.indexOf(l)))}});
+    h+=`<div class="srch">${ic("search")}<input id="q" type="search" placeholder="ابحث في الدروس…" aria-label="بحث في الدروس" value="${qry.replace(/"/g,"&quot;")}" oninput="qry=this.value;filterL()"></div>`;
+    if(nd(S)>=2){const rd=S.rev[dk(new Date())];h+=`<button class="card" onclick="startReview()"><span class="ico go">${ic("brain")}</span><span class="t"><b>مراجعة سريعة</b><span>${rd?"راجعت اليوم ✓ — يمكنك المراجعة مجدداً للتثبيت":"5 أسئلة من دروسك المكتملة · حتى +10 XP"}</span></span>${ic("back")}</button>`}
+    h+=`<div id="ll">`;PATHS.forEach((_,k)=>{const ls=L.filter((l,i)=>l.p===k);if(ls.length){h+=`<h3 id="ph${k}" data-p="${k}">${PATHS[k].t}</h3>`;ls.forEach((l,j)=>h+=lcard(l,L.indexOf(l)))}});h+=`</div><p id="nores" class="muted" style="display:none;text-align:center;margin-top:20px">لا توجد دروس مطابقة</p>`;
   }else if(tab==="paths"){
-    h=PATHS.map((p,k)=>{const ls=L.filter((l,i)=>l.p===k),c=pc(S,k),t=ls.length;return `<div class="card" style="display:block;margin-bottom:10px" onclick="go('lessons')"><div style="display:flex;gap:11px;align-items:center"><span class="ico go">${ic(p.ic)}</span><span class="t"><b>${p.t}</b><span>${p.d}</span></span><b style="color:var(--ac);font-weight:700">${c}/${t}</b></div><div class="bar"><i style="width:${c/t*100}%"></i></div></div>`}).join("");
+    h=PATHS.map((p,k)=>{const ls=L.filter((l,i)=>l.p===k),c=pc(S,k),t=ls.length;return `<div class="card" style="display:block;margin-bottom:10px" onclick="jumpPath(${k})"><div style="display:flex;gap:11px;align-items:center"><span class="ico go">${ic(p.ic)}</span><span class="t"><b>${p.t}</b><span>${p.d}</span></span><b style="color:var(--ac);font-weight:700">${c}/${t}</b></div><div class="bar"><i style="width:${c/t*100}%"></i></div></div>`}).join("");
   }else if(tab==="stats"){
     const td=S.days[dk(new Date())]||0,g=S.goal,C=2*Math.PI*34,pct=Math.min(1,td/g);
     let bars="";for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const v=S.days[dk(d)]||0;bars+=`<div style="flex:1;text-align:center"><div style="height:72px;display:flex;align-items:flex-end;padding:0 2px"><div style="width:100%;border-radius:7px;background:${v?"var(--ac)":"var(--s2)"};height:${Math.max(10,Math.min(100,v*30))}%;transition:.4s"></div></div><span class="muted" style="font-size:11px">${["ح","ن","ث","ر","خ","ج","س"][d.getDay()]}</span></div>`}
     h=`<div class="card"><svg width="80" height="80" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--s2)" stroke-width="8"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--go)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" fill="var(--tx)" font-size="17" font-weight="700">${td}/${g}</text></svg><span class="t"><b>هدف اليوم</b><span>${td>=g?"✅ حققت هدفك":"أكمل "+(g-td)+" درس"}</span></span></div>
     <div class="grid2"><div class="stat">${ic("zap")}<b>${xp(S)}</b><span>نقاط الخبرة</span></div><div class="stat">${ic("flame")}<b>${streak(S)}</b><span>أيام متتالية</span></div><div class="stat">${ic("book")}<b>${nd(S)}/${L.length}</b><span>دروس مكتملة</span></div><div class="stat">${ic("clock")}<b>${L.reduce((a,l,i)=>a+(S.done[i]?l.m:0),0)}</b><span>دقيقة تعلّم</span></div></div>
-    <h3>آخر 7 أيام</h3><div class="stat" style="display:flex;gap:4px">${bars}</div>`;
+    <h3>آخر 7 أيام</h3><div class="stat" style="display:flex;gap:4px">${bars}</div><button class="btn ghost full" style="margin-top:14px" onclick="shareProgress()">${ic("rocket")} شارك تقدّمك</button>`;
   }else if(tab==="ach"){
     h=`<p class="muted" style="margin-bottom:10px">${Object.keys(S.ach).length} من ${ACHIEVEMENTS.length} إنجازات</p><div class="grid2">`+ACHIEVEMENTS.map(a=>{const o=S.ach[a.id];return `<div class="badge ${o?"on":"off"}"><span class="ico">${ic(o?a.ic:"x")}</span><b>${a.t}</b><span>${a.d}</span></div>`}).join("")+"</div>";
   }else{
     h=`<h3 style="margin-top:4px">المظهر</h3><div class="row"><span class="ico">${ic("moon")}</span><span class="t"><b>السمة</b></span><div class="seg">${[["auto","تلقائي"],["dark","داكن"],["light","فاتح"]].map(([v,t])=>`<button class="${S.theme===v?"on":""}" onclick="S.theme='${v}';save();applyTheme();render()">${t}</button>`).join("")}</div></div>
     <h3>التعلّم</h3><div class="row"><span class="ico">${ic("target")}</span><span class="t"><b>الهدف اليومي</b><span>عدد الدروس في اليوم</span></span><div class="seg">${[1,2,3,5].map(v=>`<button class="${S.goal===v?"on":""}" onclick="S.goal=${v};save();render()">${v}</button>`).join("")}</div></div>
     <div class="row"><span class="ico">${ic("bell")}</span><span class="t"><b>تذكير يومي بالتعلم</b><span>تذكير كل يوم الساعة 8:00 صباحاً</span></span><button class="sw ${S.notif?"on":""}" onclick="toggleDailyNotification()" aria-label="تفعيل أو تعطيل التذكير اليومي"></button></div>
-    <h3>البيانات</h3><button class="row" style="width:100%;color:#ff8a80" onclick="if(confirm('سيتم حذف تقدمك بالكامل. متأكد؟')){S.done={};S.days={};S.ach={};S.bonusXp=0;S.rewarded={};save();render();toast('تمت إعادة ضبط التقدم')}"><span class="ico" style="color:#ff8a80">${ic("trash")}</span><span class="t" style="text-align:right"><b>إعادة ضبط التقدم</b><span>حذف الدروس والإنجازات</span></span></button>`;
+    <h3>البيانات</h3><button class="row" style="width:100%;color:#ff8a80" onclick="if(confirm('سيتم حذف تقدمك بالكامل. متأكد؟')){S.done={};S.days={};S.ach={};S.bonusXp=0;S.rewarded={};S.quizOk={};S.rev={};save();render();toast('تمت إعادة ضبط التقدم')}"><span class="ico" style="color:#ff8a80">${ic("trash")}</span><span class="t" style="text-align:right"><b>إعادة ضبط التقدم</b><span>حذف الدروس والإنجازات</span></span></button>`;
   }
   m.innerHTML=h;
+  if(tab==="lessons"&&qry)filterL();
+}
+let qry="";
+function filterL(){
+  const q=qry.trim().toLowerCase();let any=0;const vis={};
+  document.querySelectorAll("#ll .lc").forEach(el=>{const l=L[+el.dataset.i];const m=!q||(l.t+" "+PATHS[l.p].t).toLowerCase().includes(q);el.style.display=m?"":"none";if(m){any=1;vis[l.p]=1}});
+  document.querySelectorAll("#ll h3").forEach(h=>h.style.display=vis[h.dataset.p]?"":"none");
+  const n=document.getElementById("nores");if(n)n.style.display=any?"none":"block";
+}
+function jumpPath(k){qry="";go("lessons");const e=document.getElementById("ph"+k);if(e)e.scrollIntoView({behavior:"smooth",block:"start"})}
+async function shareProgress(){
+  const t=`أتعلّم الذكاء الاصطناعي بالعربية على AI Nile 🌊\nأكملت ${nd(S)} من ${L.length} درساً · ${xp(S)} XP · ${streak(S)} أيام متتالية 🔥`;
+  try{
+    const sh=typeof Capacitor!=="undefined"&&Capacitor.Plugins?.Share;
+    if(sh){await sh.share({title:"AI Nile",text:t});return}
+    if(navigator.share){await navigator.share({title:"AI Nile",text:t});return}
+    await navigator.clipboard.writeText(t);toast("تم نسخ تقدّمك — الصقه أينما شئت");
+  }catch(e){}
+}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=document.createElement("div");c.className="cf";const cols=["#e6b450","#27b5a3","#eef4f3","#0f8f80"];
+  for(let k=0;k<40;k++){const i=document.createElement("i");i.style.left=Math.random()*100+"%";i.style.background=cols[k%4];i.style.animationDelay=Math.random()*.5+"s";i.style.animationDuration=1.2+Math.random()*.9+"s";c.appendChild(i)}
+  document.getElementById("app").appendChild(c);setTimeout(()=>c.remove(),2600);
 }
 function go(k){tab=k;render();document.getElementById("main").scrollTop=0}
 
 // Lesson page
-let curL=-1,selOpt=null,qDone=false;
+let curL=-1,selOpt=null,qDone=false,qTries=0,rv=null;
+function nextIdx(i){for(let j=i+1;j<L.length;j++)if(!S.done[j]&&lessonUnlocked(j))return j;return -1}
+function footer(i){
+  const nx=nextIdx(i);const nb=nx>=0?`<button class="btn ac full" style="margin-top:8px" onclick="openL(${nx})">الدرس التالي ←</button>`:"";
+  if(!S.done[i]){
+    const ready=!L[i].quiz||qDone;
+    return `<button class="btn full" id="fbtn" ${ready?"":"disabled style=\"opacity:.5\""} onclick="finish(${i})">${ic("check")} ${ready?"أكملت الدرس (+20 XP)":"أجب على الاختبار لإكمال الدرس"}</button>`;
+  }
+  const base=20+(S.quizOk[i]?5:0);
+  return S.rewarded[i]
+    ? `<button class="btn full" style="opacity:.6" disabled>${ic("check")} مكتمل (+${base+20} XP) 🎉</button>${nb}`
+    : `<button class="btn full" style="opacity:.6;margin-bottom:8px" disabled>${ic("check")} مكتمل (+${base} XP)</button><button class="btn ghost full" id="rbtn" onclick="showRewarded(${i})">🎬 شاهد إعلاناً واحصل على 20 XP إضافي</button>${nb}`;
+}
 function renderBody(l){
   let h="";
   l.body.forEach(s=>{
@@ -935,7 +984,7 @@ function renderBody(l){
   return h;
 }
 function openL(i){
-  curL=i;selOpt=null;qDone=false;
+  curL=i;selOpt=null;qDone=false;qTries=0;rv=null;
   const l=L[i];
   const pathLessons=L.map((x,j)=>({...x,j})).filter(x=>x.p===l.p);
   const pos=pathLessons.findIndex(x=>x.j===i)+1;
@@ -943,11 +992,7 @@ function openL(i){
   document.getElementById("lpnum").textContent=`${pos}/${pathLessons.length}`;
   document.getElementById("lprogi").style.width=`${(pos/pathLessons.length)*100}%`;
   document.getElementById("lbody").innerHTML=renderBody(l);
-  document.getElementById("lcomplete").innerHTML=S.done[i]
-    ? (S.rewarded && S.rewarded[i]
-        ? `<button class="btn full" style="opacity:.6" disabled>${ic("check")} مكتمل (+40 XP) 🎉</button>`
-        : `<button class="btn full" style="opacity:.6;margin-bottom:8px" disabled>${ic("check")} مكتمل (+20 XP)</button><button class="btn ghost full" id="rbtn" onclick="showRewarded(${i})">🎬 شاهد إعلاناً واحصل على 20 XP إضافي</button>`)
-    : `<button class="btn full" onclick="finish(${i})">${ic("check")} أكملت الدرس (+20 XP)</button>`;
+  document.getElementById("lcomplete").innerHTML=footer(i);
   document.getElementById("lp").classList.add("on");
   document.getElementById("lbody").scrollTop=0;
   try{window.history.pushState({page:"lesson",index:i},"");}catch(e){}
@@ -961,14 +1006,19 @@ function selQ(k){
 function checkQ(){
   if(qDone)return;
   if(selOpt===null){document.getElementById("qfb").className="qfb err";document.getElementById("qfb").textContent="اختر إجابة أولاً ثم اضغط تحقق.";return}
-  const l=L[curL];qDone=true;
+  const l=L[curL];qTries++;
   const ok=selOpt===l.quiz.ans;
+  if(!ok&&qTries<2){buzz(80);document.querySelectorAll(".qopt").forEach((el,j)=>{if(j===selOpt){el.className="qopt err";el.disabled=true}});selOpt=null;const f=document.getElementById("qfb");f.className="qfb err";f.textContent="❌ ليست الإجابة الصحيحة — فكّر مرة أخرى وجرّب خياراً آخر.";return}
+  qDone=true;
+  if(ok&&qTries===1&&!S.done[curL]){S.quizOk[curL]=1;save()}
+  buzz(ok?30:[60,40,60]);
   document.querySelectorAll(".qopt").forEach((el,j)=>{
     el.className="qopt"+(j===l.quiz.ans?" ok":(j===selOpt?" err":""));
   });
   const fb=document.getElementById("qfb");
   fb.className="qfb "+(ok?"ok":"err");
-  fb.textContent=(ok?"✅ ممتاز! ":"❌ ليست الإجابة الصحيحة. ")+l.quiz.ex;
+  fb.textContent=(ok?(qTries===1?"✅ ممتاز من أول محاولة! +5 XP عند الإكمال. ":"✅ صحيح! "):"❌ الإجابة الصحيحة موضّحة أعلاه. ")+l.quiz.ex;
+  document.getElementById("lcomplete").innerHTML=footer(curL);
 }
 function finish(i){
   S.done[i]=1;const k=dk(new Date());S.days[k]=(S.days[k]||0)+1;
@@ -976,14 +1026,47 @@ function finish(i){
   ACHIEVEMENTS.forEach(a=>{if(!S.ach[a.id]&&a.f(S)){S.ach[a.id]=1;nw.push(a.t)}});
   save();
   render();
-  document.getElementById('lcomplete').innerHTML=(S.rewarded && S.rewarded[i])
-    ? `<button class="btn full" style="opacity:.6" disabled>${ic("check")} مكتمل (+40 XP) 🎉</button>`
-    : `<button class="btn full" style="opacity:.6;margin-bottom:8px" disabled>${ic("check")} مكتمل (+20 XP)</button>
-       <button class="btn ghost full" id="rbtn" onclick="showRewarded(${i})">🎬 شاهد إعلاناً واحصل على 20 XP إضافي</button>`;
+  document.getElementById('lcomplete').innerHTML=footer(i);
+  confetti();buzz([30,50,30]);
   if(nw.length)setTimeout(()=>toast("إنجاز جديد: "+nw[0]),400);
   maybeInterstitial();
 }
-function toast(t){const e=document.getElementById("toast");e.innerHTML=ic("trophy")+"<span>"+t+"</span>";e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2800)}
+function startReview(){
+  const pool=L.map((l,i)=>i).filter(i=>S.done[i]&&L[i].quiz).sort(()=>Math.random()-.5).slice(0,5);
+  if(!pool.length)return;
+  rv={q:pool,k:0,score:0,sel:null,ans:false};curL=-1;
+  document.getElementById("lptitle").textContent="مراجعة سريعة";
+  document.getElementById("lp").classList.add("on");
+  try{window.history.pushState({page:"review"},"");}catch(e){}
+  renderReview();
+}
+function renderReview(){
+  const ALPHA=["أ","ب","ج","د"],n=rv.q.length;
+  document.getElementById("lpnum").textContent=`${Math.min(rv.k+1,n)}/${n}`;
+  document.getElementById("lprogi").style.width=`${rv.k/n*100}%`;
+  const b=document.getElementById("lbody"),f=document.getElementById("lcomplete");
+  if(rv.k>=n){
+    const today=dk(new Date());let gain=0;
+    if(!S.rev[today]){gain=rv.score*2;S.rev[today]=1;S.bonusXp=(S.bonusXp||0)+gain;save()}
+    if(rv.score===n)confetti();
+    b.innerHTML=`<div style="text-align:center;padding-top:48px"><div class="ico go" style="margin:0 auto 14px;width:72px;height:72px;border-radius:50%">${ic("trophy")}</div><h2 class="ls-h">${rv.score}/${n} إجابات صحيحة</h2><p class="ls-p muted">${gain?`+${gain} XP مكافأة المراجعة اليومية`:"مكافأة المراجعة تُمنح مرة واحدة يومياً"}</p><p class="ls-p">${rv.score===n?"إتقان كامل! 🌟":rv.score>=3?"أداء رائع — استمر 💪":"راجع الدروس المكتملة وأعد المحاولة"}</p></div>`;
+    f.innerHTML=`<button class="btn full" onclick="closeLP()">العودة للدروس</button>`;return;
+  }
+  const i=rv.q[rv.k],qz=L[i].quiz;
+  b.innerHTML=`<div class="quiz"><div class="rv-h"><h4 style="margin:0">${ic("brain")} سؤال ${rv.k+1}</h4><span class="muted" style="font-size:12px">${L[i].t}</span></div><p class="ls-p">${qz.q}</p>`+qz.opts.map((o,k)=>`<button class="qopt" id="qo${k}" onclick="rvSel(${k})"><span class="qn">${ALPHA[k]}</span><span>${o}</span></button>`).join("")+`<div id="qfb" class="qfb"></div></div>`;
+  f.innerHTML=`<button class="btn ac full" onclick="rvCheck()">تحقق</button>`;
+  b.scrollTop=0;
+}
+function rvSel(k){if(rv.ans)return;rv.sel=k;document.querySelectorAll(".qopt").forEach((el,j)=>el.className="qopt"+(j===k?" sel":""))}
+function rvCheck(){
+  if(rv.ans){rv.k++;rv.sel=null;rv.ans=false;renderReview();return}
+  if(rv.sel===null){const f=document.getElementById("qfb");f.className="qfb err";f.textContent="اختر إجابة أولاً.";return}
+  const qz=L[rv.q[rv.k]].quiz,ok=rv.sel===qz.ans;rv.ans=true;if(ok)rv.score++;buzz(ok?30:[60,40,60]);
+  document.querySelectorAll(".qopt").forEach((el,j)=>el.className="qopt"+(j===qz.ans?" ok":(j===rv.sel?" err":"")));
+  const f=document.getElementById("qfb");f.className="qfb "+(ok?"ok":"err");f.textContent=(ok?"✅ ":"❌ ")+qz.ex;
+  document.getElementById("lcomplete").innerHTML=`<button class="btn full" onclick="rvCheck()">${rv.k+1<rv.q.length?"السؤال التالي ←":"عرض النتيجة"}</button>`;
+}
+function toast(t){const e=document.getElementById("toast");e.innerHTML=ic("trophy")+"<span>"+t+"</span>";e.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove("on"),2800)}
 
 const APPS=[["وتين","لياقة وتغذية بالعربية مع رفيق الذكي","heart"],["نور","رفيقك الإسلامي اليومي","moon"],["Kairos","تركيز وإنتاجية","target"],["Rosiva","الجمال والعناية بالذكاء الاصطناعي","spark"]];
 document.getElementById("mb").onclick=()=>{
@@ -1056,7 +1139,7 @@ function giveBonus(i) {
     render();
     const lc = document.getElementById('lcomplete');
     if (lc) {
-      lc.innerHTML = `<button class="btn full" disabled style="opacity:.6">${ic("check")} مكتمل · حصلت على 20 XP إضافي (+40 XP إجمالي) 🎉</button>`;
+      lc.innerHTML = footer(i);
     }
     toast('XP مضاعف! 🎉 (+20 XP)');
     if (nw.length) setTimeout(() => toast("إنجاز جديد: " + nw[0]), 800);
@@ -1298,7 +1381,7 @@ applyTheme();render();initAdMob();initNotifications();initHardwareBack();
     sp.style.opacity = '0';
     sp.style.visibility = 'hidden';
     setTimeout(() => sp.remove(), 500);
-  }, 2200);
+  }, 1200);
 })();
 </script>
 </body>
