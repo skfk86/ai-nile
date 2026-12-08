@@ -39,7 +39,16 @@ const pathLocked=p=>PATHS[p].pro?!isPro():xp(S)<(PATH_UNLOCK[p]||0);
 const lessonLocked=i=>pathLocked(L[i].p);
 const qsOf=i=>[L[i].quiz,...(L[i].qs||[])].filter(Boolean).map((q,k)=>({...q,id:i+":"+k,li:i}));
 const hintsLeft=()=>isPro()?Infinity:Math.max(0,FREE_HINTS-(S.hints[today()]||0));
-function applyTheme(){const r=document.documentElement;S.theme==="auto"?r.removeAttribute("data-theme"):r.setAttribute("data-theme",S.theme)}
+function applyTheme(){const r=document.documentElement;S.theme==="auto"?r.removeAttribute("data-theme"):r.setAttribute("data-theme",S.theme);syncSystemBars()}
+// أيقونات شريط الحالة تتبع سمة التطبيق (أندرويد 15+ يرسم التطبيق خلف الأشرطة)
+function syncSystemBars(){
+  if(typeof Capacitor==="undefined"||!Capacitor.isNativePlatform())return;
+  const light=S.theme==="light"||(S.theme==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);
+  const style=light?"LIGHT":"DARK",{SystemBars,StatusBar}=Capacitor.Plugins;
+  SystemBars?.setStyle({style}).catch(()=>{});
+  StatusBar?.setBackgroundColor({color:light?"#f6f1e6":"#071a2e"}).catch(()=>{}); // أندرويد 14 وأقدم
+}
+matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",syncSystemBars);
 
 const ACHIEVEMENTS=[
 {id:"a1",t:"الخطوة الأولى",d:"أكمل أول درس",ic:"star",f:s=>nd(s)>=1},
