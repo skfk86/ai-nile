@@ -25,7 +25,9 @@ const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${Stri
 const today=()=>dk(new Date());
 const nd=s=>Object.keys(s.done).length;
 const xp=s=>nd(s)*20+(s.bonusXp||0)+PROJECTS.filter(pr=>s.proj?.[pr.id]?.done).reduce((a,pr)=>a+pr.xp,0)+Object.keys(s.quizOk||{}).filter(k=>s.done[k]).length*5;
-const lessonsOf=p=>L.map((l,i)=>i).filter(i=>L[i].p===p);
+const lord=i=>L[i].o??i;   // ترتيب الدرس داخل دورته (o اختياري لإدراج دروس جديدة بين القديمة)
+const lessonsOf=p=>L.map((l,i)=>i).filter(i=>L[i].p===p).sort((a,b)=>lord(a)-lord(b));
+const ORDER=()=>PATHS.flatMap((_,p)=>lessonsOf(p));
 const pc=(s,p)=>lessonsOf(p).filter(i=>s.done[i]).length;
 const pathDone=p=>pc(S,p)===lessonsOf(p).length;
 function streak(s){let c=0,d=new Date();if(!s.days[dk(d)])d.setDate(d.getDate()-1);while(s.days[dk(d)]){c++;d.setDate(d.getDate()-1)}return c}
@@ -111,7 +113,7 @@ function render(){
   $("main").innerHTML=({home:vHome,courses:vCourses,practice:vPractice,me:vMe})[tab]();
 }
 
-function nextLesson(){for(let i=0;i<L.length;i++)if(!S.done[i]&&!lessonLocked(i))return i;return -1}
+function nextLesson(){return ORDER().find(i=>!S.done[i]&&!lessonLocked(i))??-1}
 
 function vHome(){
   const lv=level(),sk=streak(S),td=S.days[today()]||0,nx=nextLesson(),h=new Date().getHours();
@@ -279,7 +281,7 @@ function finishLesson(){
   const i=R.li,was=S.done[i];let gain=0;
   if(!was){S.done[i]=1;S.days[today()]=(S.days[today()]||0)+1;gain=20;if(R.first){S.quizOk[i]=1;gain+=5}}
   const nw=checkAch();save();render();
-  const p=L[i].p,pd=!was&&pathDone(p),nx=(()=>{for(let j=i+1;j<L.length;j++)if(!S.done[j]&&!lessonLocked(j))return j;return -1})();
+  const p=L[i].p,pd=!was&&pathDone(p),nx=(()=>{const inP=lessonsOf(p).find(j=>!S.done[j]&&j!==i);if(inP!=null)return inP;return nextLesson()})();
   const td=S.days[today()]||0,goalHit=!was&&td===S.goal;
   confetti();buzz([30,50,30]);
   $("lbody").innerHTML=`<div class="done-v">
