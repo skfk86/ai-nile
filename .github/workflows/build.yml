@@ -48,8 +48,30 @@ jobs:
           [ -n "$RC" ] && sed -i "s|const RC_KEY=\"\";|const RC_KEY=\"$RC\";|" www/js/app.js && echo "✓ RevenueCat"
           true
 
+      # ── تسجيل الدخول الاختياري (Firebase): يُضاف فقط عند وجود السر ──
+      - name: Add Firebase sign-in plugins
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GSJ" ]; then
+            npm install @capacitor-firebase/authentication@^8.0.0 @capacitor-firebase/firestore@^8.0.0 firebase@^12.6.0
+            echo "✓ Firebase plugins"
+          else
+            echo "ℹ︎ GOOGLE_SERVICES_JSON not set — building without sign-in"
+          fi
+
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Configure Firebase
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GSJ" ]; then
+            printf '%s' "$GSJ" > android/app/google-services.json
+            sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
+            grep -q rgcfaIncludeGoogle android/variables.gradle && echo "✓ google-services.json + Google provider"
+          fi
 
       - name: Sync web assets
         run: npx cap sync android
