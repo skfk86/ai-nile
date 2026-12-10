@@ -102,6 +102,19 @@ function closeSheet(){if(stack[stack.length-1]==="sheet")closeTop()}
 // ── التبويبات ───────────────────────────────────────────
 let tab="home";
 const TABS=[["home","الرئيسية","home"],["courses","الدورات","route"],["practice","التدريب","brain"],["me","حسابي","user"]];
+// تمرير داخل الحاوية القابلة للتمرير فقط (scrollIntoView كان يحرّك إطار التطبيق كله)
+function scrollToEl(el,nearest){
+  if(!el)return;let box=el.parentElement;
+  while(box&&box!==document.body){const oy=getComputedStyle(box).overflowY;if((oy==="auto"||oy==="scroll")&&box.scrollHeight>box.clientHeight)break;box=box.parentElement}
+  if(!box||box===document.body)return;
+  const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();
+  let top=box.scrollTop+r.top-b.top-8;
+  if(nearest){if(r.bottom<=b.bottom&&r.top>=b.top)return;if(r.bottom>b.bottom)top=box.scrollTop+r.bottom-b.bottom+12}
+  box.scrollTo({top,behavior:"smooth"});
+}
+// حارس: إطار التطبيق لا يُمرَّر أبداً
+["app"].forEach(id=>{const e=document.getElementById(id);e&&e.addEventListener("scroll",()=>{if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}})});
+window.addEventListener("scroll",()=>{if(scrollY)scrollTo(0,0)});
 function go(k){tab=k;render();$("main").scrollTop=0}
 
 function render(){
@@ -128,7 +141,7 @@ function vHome(){
   o+=`<div class="grid3"><div class="mini">${ic("flame")}<b>${sk}</b><span>أيام متتالية</span></div><div class="mini">${ic("book")}<b>${nd(S)}</b><span>درس مكتمل</span></div><div class="mini">${ic("trophy")}<b>${Object.keys(S.ach).length}</b><span>إنجاز</span></div></div>`;
   if(!isPro())o+=`<button class="promo" onclick="openPaywall()"><span class="promo-m">${mascot("wink",64)}</span><span class="t"><b>AI Nile Pro ${ic("gem")}</b><span>${PATHS.filter(x=>x.pro).length} دورات احترافية، شهادات، بلا إعلانات، وتلميحات غير محدودة</span></span>${ic("back")}</button>`;
   const T=TRACKS.find(t=>t.id===S.track);
-  o+=T?`<h3>مسارك المهني</h3>${trackCard(T)}`:`<button class="promo career" onclick="go('courses');setTimeout(()=>$('tracks')?.scrollIntoView({behavior:'smooth'}),80)"><span class="promo-m">${mascot("think",64)}</span><span class="t"><b>اختر مسارك المهني ${ic("route")}</b><span>${TRACKS.length} مسارات تقودك خطوة بخطوة إلى وظيفة أو دخل في المجال</span></span>${ic("back")}</button>`;
+  o+=T?`<h3>مسارك المهني</h3>${trackCard(T)}`:`<button class="promo career" onclick="go('courses');setTimeout(()=>scrollToEl($('tracks')),80)"><span class="promo-m">${mascot("think",64)}</span><span class="t"><b>اختر مسارك المهني ${ic("route")}</b><span>${TRACKS.length} مسارات تقودك خطوة بخطوة إلى وظيفة أو دخل في المجال</span></span>${ic("back")}</button>`;
   // الدورات الجارية
   const cur=PATHS.map((_,p)=>p).filter(p=>!pathLocked(p)&&pc(S,p)>0&&!pathDone(p)).slice(0,3);
   if(cur.length){o+=`<h3>دوراتك الجارية</h3>`+cur.map(courseCard).join("")}
@@ -267,7 +280,7 @@ function checkQ(){
   document.querySelectorAll(".qopt").forEach((el,j)=>{el.disabled=true;if(j===q.ans)el.classList.add("ok");else if(j===R.sel)el.classList.add("err")});
   $("qnilo").innerHTML=bubble(ok?"cheer":"sad",ok?niloSay("correct"):niloSay("reveal"),60);
   const fb=$("qfb");fb.className="qfb "+(ok?"ok":"err");fb.innerHTML=`<b>${ok?"✓ إجابة صحيحة":"✗ الإجابة الصحيحة: "+esc(q.opts[q.ans])}</b><br>${q.ex}`;
-  qFooter();setTimeout(()=>fb.scrollIntoView({behavior:"smooth",block:"nearest"}),60);
+  qFooter();setTimeout(()=>scrollToEl(fb,true),60);
 }
 function nextQ(){R.k++;if(R.k<R.qs.length)showQ();else finishRun()}
 
