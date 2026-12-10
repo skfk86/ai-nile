@@ -180,7 +180,7 @@ nav button.on::before{content:"";position:absolute;top:-6px;width:28px;height:3p
 .ls-step li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center;flex:none}
 .ls-step li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:13.5px;top:36px;bottom:-6px;width:1px;background:var(--ln)}
 .ls-code{position:relative;background:#06121f;color:#d7f3ee;border-radius:16px;padding:14px;margin:10px 0 16px;border:1px solid var(--ln);direction:ltr;text-align:left}
-.ls-code pre{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;unicode-bidi:plaintext}
+.ls-code pre{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.75;white-space:pre;overflow-x:auto;unicode-bidi:plaintext;padding-top:4px;-webkit-overflow-scrolling:touch}
 .ls-code .cp{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:10px;background:#ffffff14;display:grid;place-items:center;color:#cfe}
 .ls-code .cp svg{width:16px;height:16px}
 .ls-cmp{display:grid;gap:8px;margin:12px 0 16px}
@@ -288,3 +288,25 @@ nav button.on::before{content:"";position:absolute;top:-6px;width:28px;height:3p
 /* الأداء: لا حركة داخل الصفحات المغلقة، وعزل إعادة الرسم */
 .page:not(.on) *{animation:none!important}
 .card,.course,.quiz,.stat,.mini,.row{contain:layout paint}
+
+/* المسارات المهنية والمشاريع */
+.promo.career{background:linear-gradient(120deg,#1d2a5e,#3b3a8f 60%,#5b4bc4);border-color:#7c6cf266;color:#eef}
+.promo.career b{color:#c9c2ff}
+.course.track.mine{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 40%,transparent),var(--sh)}
+.mytag{font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:8px;background:var(--c);color:#fff}
+.steps{position:relative}
+.tstep{display:flex;gap:10px;align-items:flex-start;position:relative}
+.tstep:not(:last-child)::before{content:"";position:absolute;inset-inline-start:15px;top:36px;bottom:0;width:2px;background:var(--ln)}
+.tnum{width:32px;height:32px;border-radius:50%;background:var(--s2);color:var(--mu);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none;margin-top:20px;position:relative;z-index:1}
+.tnum svg{width:16px;height:16px;stroke-width:3}
+.tstep.d .tnum{background:var(--ac);color:#fff}
+.tstep.cur .tnum{background:var(--go);color:#1d1503;box-shadow:0 0 0 4px #e6b45033}
+.tbody{flex:1;min-width:0}
+.card.proj .t .bar{margin-top:5px}
+.checks{display:grid;gap:8px;margin:8px 0 14px}
+.chk{display:flex;gap:11px;align-items:flex-start;background:var(--s1);border:1px solid var(--ln);border-radius:15px;padding:11px 12px;font-size:14.5px;line-height:1.6}
+.chk .box{width:24px;height:24px;border-radius:8px;border:2px solid var(--mu);display:grid;place-items:center;flex:none;color:transparent;margin-top:1px}
+.chk .box svg{width:15px;height:15px;stroke-width:3}
+.chk.on{border-color:color-mix(in srgb,var(--ac) 50%,transparent)}
+.chk.on .box{background:var(--ac);border-color:var(--ac);color:#fff}
+.chk.on>span:last-child{color:var(--mu);text-decoration:line-through}
