@@ -11,10 +11,10 @@ const FREE_HINTS=3, EXAM_N=10, PASS=0.7;
 // ── الحالة ──────────────────────────────────────────────
 const K="ainile.v2", NOTIF_STORAGE_KEY="ainile_notif_8am";
 let S={done:{},days:{},goal:2,theme:"auto",notif:false,ach:{},bonusXp:0,rewarded:{},quizOk:{},rev:{},
-  wrong:{},hints:{},exams:{},name:"",pro:false,onboarded:false};
+  wrong:{},hints:{},exams:{},name:"",pro:false,onboarded:false,proj:{},track:""};
 try{
   const st=JSON.parse(localStorage.getItem(K)||"{}");S=Object.assign(S,st);
-  ["rewarded","quizOk","rev","wrong","hints","exams","ach","done","days"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
+  ["rewarded","quizOk","rev","wrong","hints","exams","ach","done","days","proj"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
   if(typeof S.bonusXp!=="number")S.bonusXp=0;
   const n=localStorage.getItem(NOTIF_STORAGE_KEY);if(n!==null)S.notif=n==="true";
   if(st.done&&Object.keys(st.done).length)S.onboarded=true;
@@ -24,7 +24,7 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));localStorage.setIt
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const today=()=>dk(new Date());
 const nd=s=>Object.keys(s.done).length;
-const xp=s=>nd(s)*20+(s.bonusXp||0)+Object.keys(s.quizOk||{}).filter(k=>s.done[k]).length*5;
+const xp=s=>nd(s)*20+(s.bonusXp||0)+PROJECTS.filter(pr=>s.proj?.[pr.id]?.done).reduce((a,pr)=>a+pr.xp,0)+Object.keys(s.quizOk||{}).filter(k=>s.done[k]).length*5;
 const lessonsOf=p=>L.map((l,i)=>i).filter(i=>L[i].p===p);
 const pc=(s,p)=>lessonsOf(p).filter(i=>s.done[i]).length;
 const pathDone=p=>pc(S,p)===lessonsOf(p).length;
@@ -63,6 +63,9 @@ const ACHIEVEMENTS=[
 {id:"a13",t:"خرّيج",d:"انجح في اختبار نهائي",ic:"trophy",f:s=>Object.values(s.exams).some(v=>v>=PASS)},
 {id:"a7",t:"مبرمج Vibe",d:"أكمل مسار Vibe Coding",ic:"code",f:s=>pc(s,2)===lessonsOf(2).length},
 {id:"a8",t:"خبير الأوامر",d:"أكمل مسار هندسة الأوامر",ic:"target",f:s=>pc(s,1)===lessonsOf(1).length},
+{id:"a14",t:"أول مشروع",d:"أنجز مشروعاً تطبيقياً",ic:"tool",f:s=>PROJECTS.some(p=>s.proj[p.id]?.done)},
+{id:"a15",t:"مبرمج بايثون",d:"أكمل دورة بايثون من الصفر",ic:"code",f:s=>pc(s,PY_PATH)===lessonsOf(PY_PATH).length},
+{id:"a16",t:"جاهز للسوق",d:"أكمل مساراً مهنياً كاملاً",ic:"award",f:s=>TRACKS.some(t=>trackPct(t,s)===1)},
 {id:"a6",t:"سيد النيل",d:"أكمل كل الدروس",ic:"trophy",f:s=>nd(s)===L.length}];
 function checkAch(){const nw=[];ACHIEVEMENTS.forEach(a=>{if(!S.ach[a.id]&&a.f(S)){S.ach[a.id]=1;nw.push(a.t)}});return nw}
 
@@ -85,9 +88,10 @@ const stack=[];
 function pushLayer(id){stack.push(id);try{history.pushState({l:id},"")}catch(e){}}
 function closeTop(){
   const id=stack.pop();if(!id)return false;
+  if(id==="coursesub"){curView="track";renderTrack(curT);$("coursebody").scrollTop=0;render();return true}
   if(id==="sheet"){$("sheet").classList.remove("on");$("scrim").classList.remove("on")}
   else{$(id).classList.remove("on");const b=$(id==="lp"?"lbody":"coursebody");setTimeout(()=>{if(!$(id).classList.contains("on"))b.innerHTML=""},350)}
-  if(id==="lp"&&R&&R.mode==="lesson"&&$("course").classList.contains("on"))renderCourse(curP);
+  if(id==="lp"&&$("course").classList.contains("on"))refreshCoursePage();
   render();return true;
 }
 function openSheet(html){$("sheetc").innerHTML=html;$("sheet").classList.add("on");$("scrim").classList.add("on");if(stack[stack.length-1]!=="sheet")pushLayer("sheet")}
@@ -120,7 +124,9 @@ function vHome(){
     ${nx>=0?`<button class="btn full" onclick="openL(${nx})">${ic("play")} ${nd(S)?"تابع":"ابدأ"}: ${L[nx].t}</button>`:`<button class="btn full" onclick="go('practice')">${ic("brain")} كل الدروس المتاحة مكتملة — راجع الآن</button>`}
   </div>`;
   o+=`<div class="grid3"><div class="mini">${ic("flame")}<b>${sk}</b><span>أيام متتالية</span></div><div class="mini">${ic("book")}<b>${nd(S)}</b><span>درس مكتمل</span></div><div class="mini">${ic("trophy")}<b>${Object.keys(S.ach).length}</b><span>إنجاز</span></div></div>`;
-  if(!isPro())o+=`<button class="promo" onclick="openPaywall()"><span class="promo-m">${mascot("wink",64)}</span><span class="t"><b>AI Nile Pro ${ic("gem")}</b><span>${PRO_PATHS.length} دورات احترافية، شهادات، بلا إعلانات، وتلميحات غير محدودة</span></span>${ic("back")}</button>`;
+  if(!isPro())o+=`<button class="promo" onclick="openPaywall()"><span class="promo-m">${mascot("wink",64)}</span><span class="t"><b>AI Nile Pro ${ic("gem")}</b><span>${PATHS.filter(x=>x.pro).length} دورات احترافية، شهادات، بلا إعلانات، وتلميحات غير محدودة</span></span>${ic("back")}</button>`;
+  const T=TRACKS.find(t=>t.id===S.track);
+  o+=T?`<h3>مسارك المهني</h3>${trackCard(T)}`:`<button class="promo career" onclick="go('courses');setTimeout(()=>$('tracks')?.scrollIntoView({behavior:'smooth'}),80)"><span class="promo-m">${mascot("think",64)}</span><span class="t"><b>اختر مسارك المهني ${ic("route")}</b><span>${TRACKS.length} مسارات تقودك خطوة بخطوة إلى وظيفة أو دخل في المجال</span></span>${ic("back")}</button>`;
   // الدورات الجارية
   const cur=PATHS.map((_,p)=>p).filter(p=>!pathLocked(p)&&pc(S,p)>0&&!pathDone(p)).slice(0,3);
   if(cur.length){o+=`<h3>دوراتك الجارية</h3>`+cur.map(courseCard).join("")}
@@ -141,7 +147,8 @@ function vCourses(){
   const free=PATHS.map((_,p)=>p).filter(p=>!PATHS[p].pro),pro=PATHS.map((_,p)=>p).filter(p=>PATHS[p].pro);
   return `<div class="ph"><h2>الدورات</h2><span class="muted">${PATHS.length} دورات · ${L.length} درساً</span></div>
   <div class="srch">${ic("search")}<input type="search" placeholder="ابحث عن درس…" aria-label="بحث" oninput="searchL(this.value)"></div><div id="sres"></div>
-  <div id="clist"><h3>الدورات الأساسية</h3>${free.map(courseCard).join("")}
+  <div id="clist"><h3 id="tracks">المسارات المهنية ${ic("route")}</h3>${bubble("happy","اختر مساراً مهنياً وسأرتّب لك الدورات والمشاريع بالترتيب الصحيح 🎯",58)}${TRACKS.map(trackCard).join("")}
+  <h3>الدورات الأساسية</h3>${free.map(courseCard).join("")}
   <h3>دورات Pro ${proTag()}</h3>${pro.map(courseCard).join("")}</div>`;
 }
 function searchL(q){
@@ -156,8 +163,11 @@ function lrow(i){
 }
 
 // ── صفحة الدورة: خريطة الدروس ───────────────────────────
-let curP=0;
-function openCourse(p){curP=p;renderCourse(p);$("course").classList.add("on");$("coursebody").scrollTop=0;pushLayer("course")}
+let curP=0,curView="course",curT=null;
+function refreshCoursePage(){curView==="track"?renderTrack(curT):renderCourse(curP)}
+function openCourse(p){
+  if($("course").classList.contains("on")){const fromTrack=curView==="track";curP=p;curView="course";renderCourse(p);$("coursebody").scrollTop=0;if(fromTrack)pushLayer("coursesub");return}
+  curP=p;curView="course";renderCourse(p);$("course").classList.add("on");$("coursebody").scrollTop=0;pushLayer("course")}
 function renderCourse(p){
   const P=PATHS[p],ids=lessonsOf(p),c=pc(S,p),lk=pathLocked(p),col=PCOL[p%PCOL.length];
   $("coursetitle").textContent=P.t;
@@ -176,6 +186,7 @@ function renderCourse(p){
   const ex=S.exams[p];
   o+=`<div class="node c"><button class="nd exam${ex>=PASS?" d":""}${lk?" lk":""}" style="--c:var(--go)" onclick="${lk?`lockedTap(${p})`:`startExam(${p})`}" aria-label="الاختبار النهائي">${ic("trophy")}</button><span class="nd-t">الاختبار النهائي${ex!=null?` · أفضل نتيجة ${Math.round(ex*100)}%`:""}</span></div></div>`;
   if(ex>=PASS)o+=`<button class="btn ghost full" onclick="showCert(${p})">${ic("award")} شهادة إتمام الدورة</button>`;
+  const prs=PROJECTS.filter(x=>x.p===p);if(prs.length)o+=`<h3>مشاريع تطبيقية ${ic("tool")}</h3>`+prs.map(projCard).join("");
   $("coursebody").innerHTML=o;
 }
 function lockedTap(p){
@@ -352,6 +363,7 @@ function vPractice(){
   let o=`<div class="ph"><h2>التدريب</h2></div>${bubble("happy",niloSay("review"),72)}
   <button class="card big" onclick="startReview()"><span class="ico go">${ic("brain")}</span><span class="t"><b>المراجعة اليومية</b><span>${revd?(isPro()?"راجعت اليوم ✓ — راجع مجدداً بلا حدود":"راجعت اليوم ✓ — مراجعات إضافية مع Pro"):"5 أسئلة من دروسك · حتى +10 XP"}</span></span>${ic("back")}</button>
   <button class="card big" onclick="startReview(true)"><span class="ico" style="color:#ef7d57">${ic("target")}</span><span class="t"><b>مراجعة أخطائي ${isPro()?"":proTag()}</b><span>${wc?`${wc} سؤالاً تحتاج تثبيتاً`:"لا توجد أخطاء حالياً 🎯"}</span></span>${ic("back")}</button>
+  <h3>المشاريع التطبيقية ${ic("tool")}</h3>${PROJECTS.map(projCard).join("")}
   <h3>الاختبارات النهائية</h3>`;
   o+=PATHS.map((P,p)=>{const lk=pathLocked(p),ex=S.exams[p];return `<button class="card${lk?" lk":""}" onclick="${lk?`lockedTap(${p})`:`startExam(${p})`}"><span class="ico" style="color:${PCOL[p%PCOL.length]}">${ic(ex>=PASS?"award":lk?"lock":"trophy")}</span><span class="t"><b>${P.t} ${P.pro?proTag():""}</b><span>${ex!=null?`أفضل نتيجة ${Math.round(ex*100)}%${ex>=PASS?" · ناجح ✓":""}`:`${EXAM_N} أسئلة · النجاح ${PASS*100}%`}</span></span>${ic("back")}</button>`}).join("");
   return o;
@@ -361,10 +373,11 @@ function vPractice(){
 function vMe(){
   const lv=level();
   let bars="";for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const v=S.days[dk(d)]||0;bars+=`<div class="wk"><div><i style="height:${Math.max(8,Math.min(100,v/Math.max(1,S.goal)*100))}%;${v?"":"background:var(--s2)"}"></i></div><span>${["ح","ن","ث","ر","خ","ج","س"][d.getDay()]}</span></div>`}
+  const prDone=PROJECTS.filter(p=>S.proj[p.id]?.done).length;
   const mins=L.reduce((a,l,i)=>a+(S.done[i]?l.m:0),0);
   return `<div class="prof"><div class="prof-av">${mascot(isPro()?"wink":"happy",84)}</div><div><h2>${S.name?esc(S.name):"متعلّم النيل"} ${paidPro()?proTag():""}</h2><span class="muted">المستوى ${lv.n} · ${lv.t} · ${xp(S)} XP</span>
     <button class="link" onclick="editName()">${ic("edit")} ${S.name?"تعديل الاسم":"أضف اسمك"}</button></div></div>
-  <div class="grid2"><div class="stat">${ic("zap")}<b>${xp(S)}</b><span>نقاط الخبرة</span></div><div class="stat">${ic("flame")}<b>${streak(S)}</b><span>أيام متتالية</span></div><div class="stat">${ic("book")}<b>${nd(S)}/${L.length}</b><span>دروس مكتملة</span></div><div class="stat">${ic("clock")}<b>${mins}</b><span>دقيقة تعلّم</span></div></div>
+  <div class="grid2"><div class="stat">${ic("zap")}<b>${xp(S)}</b><span>نقاط الخبرة</span></div><div class="stat">${ic("flame")}<b>${streak(S)}</b><span>أيام متتالية</span></div><div class="stat">${ic("book")}<b>${nd(S)}/${L.length}</b><span>دروس مكتملة</span></div><div class="stat">${ic("clock")}<b>${mins}</b><span>دقيقة تعلّم</span></div><div class="stat">${ic("tool")}<b>${prDone}/${PROJECTS.length}</b><span>مشاريع منجزة</span></div><div class="stat">${ic("award")}<b>${Object.values(S.exams).filter(v=>v>=PASS).length}</b><span>دورات اجتزت اختبارها</span></div></div>
   <h3>آخر 7 أيام</h3><div class="stat weekc">${bars}</div>
   <h3>الإنجازات <span class="muted">${Object.keys(S.ach).length}/${ACHIEVEMENTS.length}</span></h3>
   <div class="grid3">${ACHIEVEMENTS.map(a=>{const o=S.ach[a.id];return `<div class="badge ${o?"on":"off"}" title="${a.d}"><span class="ico">${ic(o?a.ic:"lock")}</span><b>${a.t}</b><span>${a.d}</span></div>`}).join("")}</div>
@@ -384,7 +397,7 @@ function vMe(){
 const PRIVACY_URL="https://skfk86.github.io/ai-nile/privacy-policy.html";
 function openUrl(u){window.open(u,"_system")}
 function editName(){const n=prompt("اسمك:",S.name||"");if(n===null)return;S.name=n.trim().slice(0,40);save();render()}
-function resetAll(){if(!confirm("سيتم حذف تقدمك بالكامل. متأكد؟"))return;Object.assign(S,{done:{},days:{},ach:{},bonusXp:0,rewarded:{},quizOk:{},rev:{},wrong:{},hints:{},exams:{}});save();render();toast("تمت إعادة ضبط التقدم")}
+function resetAll(){if(!confirm("سيتم حذف تقدمك بالكامل. متأكد؟"))return;Object.assign(S,{done:{},days:{},ach:{},bonusXp:0,rewarded:{},quizOk:{},rev:{},wrong:{},hints:{},exams:{},proj:{},track:""});save();render();toast("تمت إعادة ضبط التقدم")}
 async function shareText(t){
   try{const sh=typeof Capacitor!=="undefined"&&Capacitor.Plugins?.Share;
     if(sh){await sh.share({title:"AI Nile",text:t});return}
@@ -437,7 +450,8 @@ const Billing={
     window.open("https://play.google.com/store/account/subscriptions","_system");
   }
 };
-const PRO_FEATS=[["route",`${PRO_PATHS.length} دورات احترافية`,`${PRO_LESSONS.length} درساً جديداً في البيانات، المحتوى، المشاريع والأمان`],
+const PRO_FEATS=[["route",`${PATHS.filter(x=>x.pro).length} دورات احترافية`,`${L.filter(l=>PATHS[l.p].pro).length} درساً جديداً في البيانات، المحتوى، المشاريع والأمان`],
+["tool","مشاريع تطبيقية متقدمة","مشاريع لمعرض أعمالك مع خطوات وقائمة تحقق"],
 ["award","شهادات إتمام","شهادة باسمك لكل دورة تنجح في اختبارها النهائي"],
 ["bulb","تلميحات غير محدودة","نيلو يساعدك في أي سؤال صعب"],
 ["target","مراجعة أخطائي","نظام ذكي يعيد عليك الأسئلة التي أخطأت فيها"],
@@ -445,7 +459,7 @@ const PRO_FEATS=[["route",`${PRO_PATHS.length} دورات احترافية`,`${P
 ["x","بلا إعلانات","تعلّم بتركيز كامل بدون مقاطعة"]];
 let plan="ANNUAL";
 function openPaywall(reason){
-  const why={hint:"انتهت تلميحات اليوم المجانية 😅",cert:"الشهادات متاحة لمشتركي Pro 🎓",mistakes:"مراجعة الأخطاء من مزايا Pro 🎯",review:"راجعت اليوم! المراجعات الإضافية مع Pro 🧠"}[reason];
+  const why={hint:"انتهت تلميحات اليوم المجانية 😅",cert:"الشهادات متاحة لمشتركي Pro 🎓",mistakes:"مراجعة الأخطاء من مزايا Pro 🎯",review:"راجعت اليوم! المراجعات الإضافية مع Pro 🧠",project:"المشاريع المتقدمة جزء من Pro 🛠️"}[reason];
   const pm=Billing.price("MONTHLY"),py=Billing.price("ANNUAL");
   openSheet(`<div class="pw"><div class="pw-m">${mascot("cheer",110)}</div>
     <h2>AI Nile <span class="gold">Pro</span></h2><p class="muted">${why||"اطلق العنان لرحلتك الكاملة في الذكاء الاصطناعي"}</p>
@@ -457,6 +471,83 @@ function openPaywall(reason){
     <button class="btn full" onclick="Billing.buy(plan)">${ic("gem")} اشترك الآن</button>
     <p class="pw-legal">يتجدد الاشتراك تلقائياً ويمكنك إلغاؤه في أي وقت من Google Play. ${Billing.native()?"":"<br><b>وضع التجربة في المتصفح — لن يتم خصم أي مبلغ.</b>"}</p>
     <button class="link" onclick="Billing.restore()">استعادة المشتريات</button></div>`);
+}
+
+// ══════════ المسارات المهنية ══════════
+const trackItems=t=>t.paths.length+t.projects.length;
+function trackPct(t,s=S){
+  const d=t.paths.filter(p=>pc(s,p)===lessonsOf(p).length).length+t.projects.filter(id=>s.proj?.[id]?.done).length;
+  return d/trackItems(t);
+}
+function trackCard(t){
+  const pct=trackPct(t),mine=S.track===t.id;
+  return `<button class="course track${mine?" mine":""}" style="--c:${t.c}" onclick="openTrack('${t.id}')">
+    <span class="course-ic">${ic(t.ic)}</span>
+    <span class="t"><b>${t.t}${mine?` <span class="mytag">مساري</span>`:""}</b><span>${t.d}</span>
+    <span class="bar"><i style="width:${pct*100}%"></i></span><span class="course-sub">${Math.round(pct*100)}% · ${t.paths.length} دورات · ${t.projects.length} مشاريع</span></span></button>`;
+}
+function openTrack(id){
+  curT=id;curView="track";renderTrack(id);
+  if(!$("course").classList.contains("on")){$("course").classList.add("on");pushLayer("course")}
+  $("coursebody").scrollTop=0;
+}
+function renderTrack(id){
+  const t=TRACKS.find(x=>x.id===id),pct=trackPct(t),mine=S.track===id;
+  $("coursetitle").textContent=t.t;
+  const nextP=t.paths.find(p=>pc(S,p)<lessonsOf(p).length);
+  let o=`<div class="chero" style="--c:${t.c}"><div class="chero-ic">${ic(t.ic)}</div><h2>${t.t}</h2><p>${t.d}</p>
+    <div class="chips"><span>${ic("target")} ${t.out}</span></div>
+    <div class="chips">${t.skills.map(k=>`<span>${k}</span>`).join("")}</div>
+    <div class="bar"><i style="width:${pct*100}%"></i></div><p style="margin-top:6px;font-size:13px">${Math.round(pct*100)}% من المسار</p></div>`;
+  o+=mine?bubble("cheer","هذا مسارك! أكمل الخطوات بالترتيب وستكون جاهزاً للسوق 💪",62)
+         :`<button class="btn full" style="margin:6px 0 10px" onclick="S.track='${id}';save();renderTrack('${id}');toast('تم اختيار مسارك المهني 🎯','route')">${ic("route")} اختر هذا المسار</button>`;
+  o+=`<h3>الخطوات بالترتيب</h3><div class="steps">`;
+  t.paths.forEach((p,k)=>{
+    const n=lessonsOf(p).length,c=pc(S,p),d=c===n,cur=p===nextP;
+    o+=`<div class="tstep${d?" d":""}${cur?" cur":""}"><span class="tnum">${d?ic("check"):k+1}</span><div class="tbody">${courseCard(p)}</div></div>`;
+  });
+  o+=`</div><h3>مشاريع المسار ${ic("tool")}</h3>${bubble("think","المشاريع هي معرض أعمالك — هي ما يقنع العميل أو صاحب العمل",54)}`+t.projects.map(pid=>projCard(PROJECTS.find(x=>x.id===pid))).join("");
+  if(mine)o+=`<button class="link" style="margin:14px auto 0;display:flex" onclick="S.track='';save();renderTrack('${id}')">تغيير المسار المهني</button>`;
+  $("coursebody").innerHTML=o;
+}
+
+// ══════════ المشاريع التطبيقية ══════════
+const projLocked=pr=>(pr.pro&&!isPro());
+function projCard(pr){
+  const st=S.proj[pr.id]||{},n=Object.keys(st.c||{}).length,done=st.done,lk=projLocked(pr);
+  return `<button class="card proj${done?" done":""}${lk?" lk":""}" onclick="${lk?"openPaywall('project')":`openProject('${pr.id}')`}">
+    <span class="ico" style="color:${PCOL[pr.p%PCOL.length]}">${ic(done?"check":lk?"lock":"tool")}</span>
+    <span class="t"><b>${pr.t} ${pr.pro?proTag():""}</b><span>${pr.lvl} · ${pr.h} ساعات تقريباً · +${pr.xp} XP</span>
+    ${!done&&n?`<span class="bar"><i style="width:${n/pr.check.length*100}%"></i></span>`:""}</span>${ic("back")}</button>`;
+}
+let curProj=null;
+function openProject(id){
+  const pr=PROJECTS.find(x=>x.id===id);if(projLocked(pr))return openPaywall("project");
+  curProj=id;R=null;
+  openLP(pr.t,PATHS[pr.p].t,0);$("lpnum").textContent=pr.lvl;
+  renderProject();$("lbody").scrollTop=0;
+}
+function renderProject(){
+  const pr=PROJECTS.find(x=>x.id===curProj),st=S.proj[pr.id]||(S.proj[pr.id]={c:{}});st.c=st.c||{};
+  const n=pr.check.filter((_,k)=>st.c[k]).length,all=n===pr.check.length;
+  $("lprogi").style.width=(st.done?100:n/pr.check.length*100)+"%";
+  $("lbody").innerHTML=`<div class="lmeta" style="--c:${PCOL[pr.p%PCOL.length]}"><span>${PATHS[pr.p].t}</span><span>${ic("clock")} ${pr.h} ساعات</span><span>${ic("zap")} +${pr.xp} XP</span></div>
+    <h2 class="ls-h">${pr.t}</h2><p class="ls-p">${pr.d}</p>
+    <h2 class="ls-h">خطوات التنفيذ</h2><ol class="ls-step">${pr.steps.map(x=>`<li><span>${x}</span></li>`).join("")}</ol>
+    <div class="ls-key">${ic("award")}<span><b>ما ستسلّمه</b>${pr.deliver}</span></div>
+    <div class="ls-tip">${mascot("wink",40)}<span><b>نصيحة نيلو:</b> استعن بالذكاء الاصطناعي عند التعثر، لكن اكتب الكود وافهمه بنفسك — المشروع لك وأنت من سيشرحه في المقابلة.</span></div>
+    <h2 class="ls-h">قائمة التحقق الذاتي</h2>
+    <div class="checks">${pr.check.map((x,k)=>`<button class="chk${st.c[k]?" on":""}" onclick="toggleCheck(${k})" ${st.done?"disabled":""}><span class="box">${ic("check")}</span><span>${x}</span></button>`).join("")}</div>
+    ${st.done?bubble("cheer","أنجزت هذا المشروع! أضفه إلى معرض أعمالك 🏆",70):""}`;
+  $("lcomplete").innerHTML=st.done?`<button class="btn full" onclick="shareText('أنجزت مشروع «${pr.t}» ضمن رحلتي في AI Nile 🛠️')">${ic("share")} شارك إنجازك</button>`
+    :`<button class="btn full" ${all?"":"disabled"} onclick="finishProject()">${ic("check")} ${all?`أنجزت المشروع (+${pr.xp} XP)`:`أكمل قائمة التحقق (${n}/${pr.check.length})`}</button>`;
+}
+function toggleCheck(k){const st=S.proj[curProj];st.c[k]?delete st.c[k]:st.c[k]=1;save();buzz(15);const y=$("lbody").scrollTop;renderProject();$("lbody").scrollTop=y}
+function finishProject(){
+  const pr=PROJECTS.find(x=>x.id===curProj);S.proj[pr.id].done=1;S.days[today()]=S.days[today()]||0;
+  const nw=checkAch();save();confetti();buzz([30,50,30]);renderProject();$("lbody").scrollTop=0;render();
+  toast(`+${pr.xp} XP · مشروع جديد في معرض أعمالك 🛠️`,"tool");
+  if(nw.length)setTimeout(()=>toast("إنجاز جديد: "+nw[0]),1200);
 }
 
 // ── الترحيب لأول مرة ────────────────────────────────────
