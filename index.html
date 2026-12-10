@@ -90,11 +90,12 @@
 <script src="js/content-free2.js"></script>
 <script src="js/mascot.js"></script>
 <script src="js/app.js"></script>
+<script src="js/account.js"></script>
 <script src="js/native.js"></script>
 <script src="js/share.js"></script>
 <script>
 document.getElementById("splm").innerHTML=mascot("cheer",140);
-applyTheme();render();initAdMob();initNotifications();initHardwareBack();Billing.init();
+applyTheme();render();initAdMob();initNotifications();initHardwareBack();Billing.init();Account.init();
 setTimeout(()=>{const sp=document.getElementById("splash");sp.classList.add("off");setTimeout(()=>{sp.remove();onboarding()},450)},1100);
 </script>
 </body>

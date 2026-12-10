@@ -19,7 +19,7 @@ try{
   const n=localStorage.getItem(NOTIF_STORAGE_KEY);if(n!==null)S.notif=n==="true";
   if(st.done&&Object.keys(st.done).length)S.onboarded=true;
 }catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));localStorage.setItem(NOTIF_STORAGE_KEY,S.notif?"true":"false")}catch(e){}};
+const save=(sync=true)=>{try{localStorage.setItem(K,JSON.stringify(S));localStorage.setItem(NOTIF_STORAGE_KEY,S.notif?"true":"false")}catch(e){}if(sync&&typeof Account!=="undefined")Account.push()};
 
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const today=()=>dk(new Date());
@@ -384,6 +384,7 @@ function vMe(){
   <h3>الإنجازات <span class="muted">${Object.keys(S.ach).length}/${ACHIEVEMENTS.length}</span></h3>
   <div class="grid3">${ACHIEVEMENTS.map(a=>{const o=S.ach[a.id];return `<div class="badge ${o?"on":"off"}" title="${a.d}"><span class="ico">${ic(o?a.ic:"lock")}</span><b>${a.t}</b><span>${a.d}</span></div>`}).join("")}</div>
   <button class="btn ghost full" style="margin-top:14px" onclick="shareProgressImg()">${ic("share")} شارك تقدّمك</button>
+  ${typeof Account!=="undefined"?Account.card():""}
   ${billingOn()?`<h3>الاشتراك</h3>
   ${paidPro()?`<div class="row"><span class="ico go">${ic("gem")}</span><span class="t"><b>AI Nile Pro مفعّل</b><span>شكراً لدعمك 💙</span></span><button class="link" onclick="Billing.manage()">إدارة</button></div>`
     :`<button class="row" style="width:100%" onclick="openPaywall()"><span class="ico go">${ic("gem")}</span><span class="t" style="text-align:right"><b>ترقية إلى Pro</b><span>كل الدورات والشهادات بلا إعلانات</span></span>${ic("back")}</button>`}
@@ -472,6 +473,7 @@ function openPaywall(reason){
     </div>
     <button class="btn full" onclick="Billing.buy(plan)">${ic("gem")} اشترك الآن</button>
     <p class="pw-legal">يتجدد الاشتراك تلقائياً ويمكنك إلغاؤه في أي وقت من Google Play. ${Billing.native()?"":"<br><b>وضع التجربة في المتصفح — لن يتم خصم أي مبلغ.</b>"}</p>
+    ${typeof Account!=="undefined"&&Account.avail()&&!Account.user?`<button class="link" onclick="closeSheet();Account.signIn()">${ic("user")} سجّل الدخول بـ Google لحفظ اشتراكك على كل أجهزتك</button>`:""}
     <button class="link" onclick="Billing.restore()">استعادة المشتريات</button></div>`);
 }
 
