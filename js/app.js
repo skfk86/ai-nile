@@ -77,7 +77,7 @@ function pushLayer(id){stack.push(id);try{history.pushState({l:id},"")}catch(e){
 function closeTop(){
   const id=stack.pop();if(!id)return false;
   if(id==="sheet"){$("sheet").classList.remove("on");$("scrim").classList.remove("on")}
-  else{$(id).classList.remove("on")}
+  else{$(id).classList.remove("on");const b=$(id==="lp"?"lbody":"coursebody");setTimeout(()=>{if(!$(id).classList.contains("on"))b.innerHTML=""},350)}
   if(id==="lp"&&R&&R.mode==="lesson"&&$("course").classList.contains("on"))renderCourse(curP);
   render();return true;
 }
