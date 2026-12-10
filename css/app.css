@@ -310,3 +310,4 @@ nav button.on::before{content:"";position:absolute;top:-6px;width:28px;height:3p
 .chk.on{border-color:color-mix(in srgb,var(--ac) 50%,transparent)}
 .chk.on .box{background:var(--ac);border-color:var(--ac);color:#fff}
 .chk.on>span:last-child{color:var(--mu);text-decoration:line-through}
+.ls-code{padding-top:44px}
