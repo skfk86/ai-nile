@@ -111,18 +111,14 @@ jobs:
             echo "  ✓ $dir: ${size}px"
           done
 
-          # Foreground للـ Adaptive Icon
+          # Adaptive Icon: واجهة شفافة (داخل المنطقة الآمنة) + خلفية بتدرّج
           mkdir -p android/app/src/main/res/drawable
-          convert icon_full.png -resize 432x432 android/app/src/main/res/drawable/ic_launcher_foreground.png
-
-          # Background XML
-          mkdir -p android/app/src/main/res/values
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#071a2e</color>\n</resources>\n' \
-            > android/app/src/main/res/values/ic_launcher_background.xml
+          convert icon-fg.png -resize 432x432 android/app/src/main/res/drawable/ic_launcher_foreground.png
+          convert icon-bg.png -resize 432x432 android/app/src/main/res/drawable/ic_launcher_bg.png
 
           # Adaptive Icon XML
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n</adaptive-icon>\n' \
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@drawable/ic_launcher_bg"/>\n    <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n</adaptive-icon>\n' \
             > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
              android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -134,7 +130,7 @@ jobs:
       - name: Set version
         run: |
           VERSION_CODE=$(git rev-list --count HEAD)
-          VERSION_NAME="1.0.${VERSION_CODE}"
+          VERSION_NAME=$(node -p "require('./package.json').version")
           echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
           echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
           sed -i "s/versionCode .*/versionCode $VERSION_CODE/" android/app/build.gradle
