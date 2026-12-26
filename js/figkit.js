@@ -1,7 +1,8 @@
 // ═══════════ FK — رسوم توضيحية متحركة (SVG) للدروس ═══════════
 // مشترك بين تطبيقات النيل. الألوان من متغيرات CSS: --fa --fb --fc (ألوان) --fs (سطح) --ft (نص) --fm (باهت) --fl (خطوط)
 const FK=(()=>{
-  const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" class="ft${o.c?" "+o.c:""}" font-size="${o.fs||11}" text-anchor="${o.a||"middle"}"${o.w?` font-weight="${o.w}"`:""}${o.ltr?' direction="ltr"':""}>${s}</text>`;
+  const X=s=>String(s).replace(/&(?![a-z#0-9]+;)/gi,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" class="ft${o.c?" "+o.c:""}" font-size="${o.fs||11}" text-anchor="${(o.ltr?{start:"start",end:"end"}:{start:"end",end:"start"})[o.a]||"middle"}"${o.w?` font-weight="${o.w}"`:""}${o.ltr?' direction="ltr"':""}>${X(s)}</text>`;
   const st=d=>d!=null?` style="animation-delay:${d}s"`:"";
   // صندوق: fill = fb (سطح) | fa | fbx | fcx (ألوان)
   const B=(x,y,w,h,label,o={})=>`<g class="${o.cls||"pop"}"${st(o.d)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??9}" class="${o.f||"fb"}"/>${label?T(x+w/2,y+h/2+(o.fs||11)*.36,label,o):""}</g>`;
