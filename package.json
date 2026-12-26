@@ -1,6 +1,6 @@
 {
   "name": "ai-nile",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "AI Nile — تعلّم الذكاء الاصطناعي بالعربية",
   "dependencies": {
     "@capacitor-community/admob": "^8.0.0",
@@ -10,8 +10,7 @@
     "@capacitor/local-notifications": "^8.0.0",
     "@capacitor/status-bar": "^8.0.0",
     "@capacitor/share": "^8.0.0",
-    "@capacitor/filesystem": "^8.0.0",
-    "@revenuecat/purchases-capacitor": "~12.3.3"
+    "@capacitor/filesystem": "^8.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0"

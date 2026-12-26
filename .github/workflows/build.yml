@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,16 +39,33 @@ jobs:
           cp index.html icon.png www/
           cp -r css js www/
 
+      # ── فحص شامل في متصفح حقيقي (يشمل الاشتراك) + لقطات المتجر ──
+      - name: E2E tests (Playwright)
+        run: |
+          npm i --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+          SHOTS=e2e-screens node tests/e2e.mjs www
+
+      - name: Play Store screenshots → branch store-shots
+        if: always()
+        continue-on-error: true
+        run: |
+          OUT=store-screens node tests/store-shots.mjs www
+          mkdir -p shots-out && cp -r store-screens shots-out/store && cp -r e2e-screens shots-out/e2e 2>/dev/null || true
+          cd shots-out
+          git init -q -b store-shots
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -qm "screens ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" store-shots
+
       # ── معرّفات إعلانات AdMob الحقيقية من Secrets (وإلا تبقى التجريبية) ──
       - name: Inject AdMob unit IDs
         env:
           RW: ${{ secrets.ADMOB_REWARDED_ID }}
           IT: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
-          RC: ${{ secrets.REVENUECAT_ANDROID_KEY }}
         run: |
           [ -n "$RW" ] && sed -i "s|ca-app-pub-3940256099942544/5224354917|$RW|" www/js/native.js && echo "✓ rewarded"
           [ -n "$IT" ] && sed -i "s|ca-app-pub-3940256099942544/1033173712|$IT|" www/js/native.js && echo "✓ interstitial"
-          [ -n "$RC" ] && sed -i "s|const RC_KEY=\"\";|const RC_KEY=\"$RC\";|" www/js/app.js && echo "✓ RevenueCat"
           true
 
       # ── تسجيل الدخول الاختياري (Firebase): يُضاف فقط عند وجود السر ──
@@ -75,6 +95,10 @@ jobs:
 
       - name: Sync web assets
         run: npx cap sync android
+
+      # ── Google Play Billing 8 (إضافة PlayBilling الأصلية للاشتراك) ──
+      - name: Add Play Billing plugin
+        run: bash scripts/add-play-billing.sh
 
       # ── AdMob: أضف App ID في AndroidManifest ────────────────
       - name: Inject AdMob App ID
@@ -232,6 +256,17 @@ jobs:
           name: AI-Nile-v${{ env.VERSION_NAME }}-release-SIGNED
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 90
+
+      # ── إصدار GitHub بملف AAB واحد (يرفعه Play Guardian إلى Google Play) ──
+      - name: Publish GitHub Release
+        if: steps.secrets.outputs.available == 'true' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${VERSION_NAME}-${VERSION_CODE}"
+          cp android/app/build/outputs/bundle/release/app-release.aab "ai-nile-${VERSION_CODE}.aab"
+          gh release create "$TAG" "ai-nile-${VERSION_CODE}.aab" -R "${{ github.repository }}" \
+            --title "AI Nile ${VERSION_NAME} (${VERSION_CODE})" --notes "versionCode ${VERSION_CODE}" --target "${{ github.sha }}"
 
       # ── ملخص البناء ───────────────────────────────────────────
       - name: Summary

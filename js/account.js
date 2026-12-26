@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // حساب اختياري: تسجيل الدخول بـ Google عبر Firebase
-// - يربط الاشتراك (RevenueCat) بالحساب فيعود Pro على أي جهاز
+// - اشتراك Pro يتبع حساب Google Play نفسه (يعود تلقائياً على أي جهاز بنفس الحساب)
 // - يحفظ التقدّم في Firestore ويدمجه بين الأجهزة
 // يعمل فقط عندما تُضاف إضافات Firebase في البناء (سر GOOGLE_SERVICES_JSON)،
 // وإلا يبقى مخفياً تماماً ويعمل التطبيق كالمعتاد بدون حساب.
@@ -56,7 +56,6 @@ const Account={
     try{
       await this.push(true);
       await this.auth().signOut();
-      const P=Billing.plugin();if(P&&Billing.ready){try{const {customerInfo}=await P.logOut();Billing.apply(customerInfo)}catch(e){}}
     }catch(e){}
     this.user=null;render();toast("تم تسجيل الخروج","info");
   },
@@ -66,7 +65,6 @@ const Account={
     try{
       await this.db().deleteDocument({reference:this.ref()});
       await this.auth().deleteUser();
-      const P=Billing.plugin();if(P&&Billing.ready){try{await P.logOut()}catch(e){}}
       this.user=null;render();toast("تم حذف الحساب وبياناته","info");
     }catch(e){
       // Firebase يطلب أحياناً دخولاً حديثاً قبل الحذف
@@ -76,13 +74,8 @@ const Account={
     }
   },
 
-  // ربط RevenueCat بمعرّف المستخدم: الاشتراك يتبع الحساب لا الجهاز
-  async linkBilling(){
-    if(!this.user)return;
-    for(let i=0;i<20&&!Billing.ready&&RC_KEY;i++)await new Promise(r=>setTimeout(r,500));
-    const P=Billing.plugin();if(!P||!Billing.ready)return;
-    try{const {customerInfo}=await P.logIn({appUserID:this.user.uid});Billing.apply(customerInfo)}catch(e){console.log("RC logIn",e)}
-  },
+  // الاشتراك مرتبط بحساب Google Play، لا يحتاج ربطاً بحساب التطبيق
+  async linkBilling(){},
 
   async pull(){
     if(!this.user)return;

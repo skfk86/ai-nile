@@ -34,9 +34,9 @@ function streak(s){let c=0,d=new Date();if(!s.days[dk(d)])d.setDate(d.getDate()-
 const LEVELS=[[0,"مستكشف"],[100,"متعلّم"],[300,"مُجرِّب"],[600,"صانع"],[1000,"محترف"],[1600,"خبير"],[2400,"سيد النيل"]];
 function level(x=xp(S)){let k=0;LEVELS.forEach((l,j)=>{if(x>=l[0])k=j});const nx=LEVELS[k+1];
   return {n:k+1,t:LEVELS[k][1],cur:x-LEVELS[k][0],need:nx?nx[0]-LEVELS[k][0]:1,max:!nx}}
-const billingOn=()=>!Billing.native()||!!RC_KEY;   // داخل التطبيق بلا مفتاح RevenueCat: لا اشتراك، والمحتوى كله مفتوح
-const isPro=()=>!!S.pro||!billingOn();               // الوصول للمحتوى
-const paidPro=()=>!!S.pro;                           // اشتراك مدفوع فعلياً (يُخفي الإعلانات)
+const billingOn=()=>true;
+const paidPro=()=>Billing.native()?PlayBill.active:!!S.pro;   // داخل التطبيق: حالة Google Play فقط. في المتصفح: وضع تجربة
+const isPro=()=>paidPro();                                     // الوصول للمحتوى
 const pathLocked=p=>PATHS[p].pro?!isPro():xp(S)<(PATH_UNLOCK[p]||0);
 const lessonLocked=i=>pathLocked(L[i].p);
 const qsOf=i=>[L[i].quiz,...(L[i].qs||[])].filter(Boolean).map((q,k)=>({...q,id:i+":"+k,li:i}));
@@ -92,12 +92,46 @@ function closeTop(){
   const id=stack.pop();if(!id)return false;
   if(id==="coursesub"){curView="track";renderTrack(curT);$("coursebody").scrollTop=0;render();return true}
   if(id==="sheet"){$("sheet").classList.remove("on");$("scrim").classList.remove("on")}
+  else if(id==="drawer"){$("drawer").classList.remove("on");$("scrim").classList.remove("on");return true}
   else{$(id).classList.remove("on");const b=$(id==="lp"?"lbody":"coursebody");setTimeout(()=>{if(!$(id).classList.contains("on"))b.innerHTML=""},350)}
   if(id==="lp"&&$("course").classList.contains("on"))refreshCoursePage();
   render();return true;
 }
 function openSheet(html){$("sheetc").innerHTML=html;$("sheet").classList.add("on");$("scrim").classList.add("on");if(stack[stack.length-1]!=="sheet")pushLayer("sheet")}
 function closeSheet(){if(stack[stack.length-1]==="sheet")closeTop()}
+
+// ── القائمة الجانبية ─────────────────────────────────────
+const PLAY_URL="https://play.google.com/store/apps/details?id=com.ali.ainile";
+function openDrawer(){
+  const lv=level(),pro=paidPro();
+  const it=(i,t,fn,sub="")=>`<button class="dr-i" onclick="closeDrawer();${fn}">${ic(i)}<span><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span></button>`;
+  $("drawer").innerHTML=`<div class="dr-top"><div class="dr-av">${mascot(pro?"wink":"happy",64)}</div>
+      <div><b>${S.name?esc(S.name):"متعلّم النيل"}</b><small>المستوى ${lv.n} · ${lv.t} · ${xp(S)} XP</small>${pro?`<span class="pro-tag">${ic("gem")}PRO</span>`:""}</div></div>
+    <div class="dr-sec">
+      ${it("home","الرئيسية","go('home')")}${it("route","الدورات والمسارات","go('courses')")}${it("brain","التدريب والمراجعة","go('practice')")}${it("chart","إحصائياتي وإنجازاتي","go('me')")}
+    </div>
+    <div class="dr-sec">
+      ${pro?it("gem","AI Nile Pro مفعّل","Billing.manage()","إدارة الاشتراك في Google Play"):`<button class="dr-pro" onclick="closeDrawer();openPaywall()">${ic("gem")}<span><b>اشترك في Pro</b><small>كل الدورات والشهادات بلا إعلانات</small></span></button>`}
+      ${it("refresh","استعادة المشتريات","Billing.restore()")}
+    </div>
+    <div class="dr-sec">
+      ${it("share","شارك التطبيق","shareText('تعلّم الذكاء الاصطناعي بالعربي مع AI Nile 🌊\\n'+PLAY_URL)")}
+      ${it("star","قيّم التطبيق","openUrl(PLAY_URL)")}
+      ${it("lock","سياسة الخصوصية","openUrl(PRIVACY_URL)")}
+      ${it("info","عن التطبيق","openAbout()")}
+    </div>
+    <div class="dr-foot">AI Nile ${APP_VERSION} · صُنع في السودان 🇸🇩</div>`;
+  $("drawer").classList.add("on");$("scrim").classList.add("on");pushLayer("drawer");buzz(10);
+}
+function closeDrawer(){if(stack[stack.length-1]==="drawer")closeTop()}
+function openAbout(){
+  openSheet(`<div class="pw about"><div class="pw-m">${mascot("cheer",96)}</div><h2>AI <span class="gold">Nile</span></h2>
+    <p class="muted">تعلّم الذكاء الاصطناعي بالعربي… مع نيلو</p>
+    <div class="grid3"><div class="mini">${ic("book")}<b>${L.length}</b><span>درساً</span></div><div class="mini">${ic("route")}<b>${PATHS.length}</b><span>دورة</span></div><div class="mini">${ic("tool")}<b>${PROJECTS.length}</b><span>مشروعاً</span></div></div>
+    <p class="about-t">دروس قصيرة واختبارات ومشاريع عملية تأخذك من الصفر حتى استخدام الذكاء الاصطناعي في عملك وتعلّمك، بلغة عربية واضحة.</p>
+    <p class="muted" style="font-size:12.5px">الإصدار ${APP_VERSION} · مبرمج سوداني</p>
+    <button class="btn ghost full" onclick="openUrl(PLAY_URL)">${ic("star")} قيّمنا على Google Play</button></div>`);
+}
 
 // ── التبويبات ───────────────────────────────────────────
 let tab="home";
@@ -423,49 +457,47 @@ async function shareText(t){
 const shareProgress=()=>shareText(`أتعلّم الذكاء الاصطناعي بالعربية على AI Nile 🌊\nأكملت ${nd(S)} من ${L.length} درساً · ${xp(S)} XP · ${streak(S)} أيام متتالية 🔥`);
 
 // ═══════════════════════════════════════════════════════════
-// الاشتراك — AI Nile Pro
-// يعمل عبر RevenueCat (@revenuecat/purchases-capacitor) مع Google Play Billing.
-// ضع مفتاح RevenueCat العام لأندرويد في RC_KEY، وأنشئ Entitlement باسم "pro".
-// في المتصفح فقط: وضع تجربة لاختبار الواجهة (لا يعمل داخل التطبيق الأصلي).
+// الاشتراك — AI Nile Pro عبر Google Play Billing 8 مباشرة (إضافة PlayBilling الأصلية، js/play-billing.js)
+// المنتج: ainile_pro · خطتان: monthly و yearly (تجربة مجانية على السنوي للمؤهلين)
+// في المتصفح فقط: وضع تجربة لاختبار الواجهة.
 // ═══════════════════════════════════════════════════════════
-const RC_KEY="";            // goog_xxxxxxxxx
-const ENTITLEMENT="pro";
+const PRO_PRODUCT="ainile_pro", APP_VERSION="3.2.0";
+let pwReason="",pwBusy=false,pwSlow=null;
 const Billing={
-  ready:false,offering:null,
-  native(){return typeof Capacitor!=="undefined"&&Capacitor.isNativePlatform()},
-  plugin(){return this.native()?Capacitor.Plugins?.Purchases||null:null},
-  async init(){
-    const P=this.plugin();if(!P||!RC_KEY)return;
-    try{
-      await P.configure({apiKey:RC_KEY});this.ready=true;
-      const {customerInfo}=await P.getCustomerInfo();this.apply(customerInfo);
-      const off=await P.getOfferings();this.offering=off?.current||null;
-      P.addCustomerInfoUpdateListener?.(ci=>this.apply(ci));
-    }catch(e){console.log("Billing init",e)}
+  native(){return PlayBill.native()},
+  init(){
+    PlayBill.init({product:PRO_PRODUCT,version:APP_VERSION,onChange:()=>{render();if($("pwbox"))paintPaywall()}});
   },
-  apply(ci){const on=!!ci?.entitlements?.active?.[ENTITLEMENT];if(on!==S.pro){S.pro=on;save();render()}},
-  price(type){const pk=this.offering?.availablePackages?.find(x=>x.packageType===type);return pk?.product?.priceString||null},
+  price(type){const p=PlayBill.plan(type==="ANNUAL"?"yearly":"monthly");return p?p.price:null},
   async buy(type){
     if(!this.native()){S.pro=true;save();render();closeSheet();confetti();toast("وضع التجربة: تم تفعيل Pro (المتصفح فقط)","gem");return}
-    const P=this.plugin();
-    if(!P||!this.ready){toast("الاشتراك غير متاح حالياً، حاول لاحقاً","info");return}
-    try{
-      const pk=this.offering?.availablePackages?.find(x=>x.packageType===type);
-      if(!pk){toast("الخطة غير متاحة حالياً","info");return}
-      const {customerInfo}=await P.purchasePackage({aPackage:pk});this.apply(customerInfo);
-      if(isPro()){closeSheet();confetti();toast("مرحباً بك في Pro! 💎","gem")}
-    }catch(e){if(!e?.userCancelled)toast("لم تكتمل عملية الشراء","info")}
+    if(pwBusy)return;pwBusy=true;paintPaywall();
+    const r=await PlayBill.buy(type==="ANNUAL"?"yearly":"monthly");
+    pwBusy=false;
+    if(r.ok){closeSheet();confetti();toast("مرحباً بك في Pro! 💎","gem");render();return}
+    if(r.code!=="USER_CANCELED")toast(PlayBill.friendly(r.code),"info");
+    if($("pwbox"))paintPaywall();
   },
   async restore(){
     if(!this.native()){toast(S.pro?"Pro مفعّل (وضع التجربة)":"لا توجد مشتريات في وضع التجربة","info");return}
-    const P=this.plugin();if(!P||!this.ready){toast("الاستعادة غير متاحة حالياً","info");return}
-    try{const {customerInfo}=await P.restorePurchases();this.apply(customerInfo);toast(isPro()?"تمت استعادة Pro ✓":"لا يوجد اشتراك نشط على هذا الحساب","info")}catch(e){toast("تعذّرت الاستعادة","info")}
+    toast("جارٍ البحث عن اشتراكك…","refresh");
+    const r=await PlayBill.restore();
+    if(r.code!=="OK")toast(PlayBill.friendly(r.code),"info");
+    else toast(r.ok?"تمت استعادة Pro ✓":"لا يوجد اشتراك نشط على حساب Google Play هذا","info");
+    render();
   },
   manage(){
     if(!this.native()){if(confirm("وضع التجربة: إلغاء Pro؟")){S.pro=false;save();render()}return}
-    window.open("https://play.google.com/store/account/subscriptions","_system");
+    PlayBill.manage();
+  },
+  support(){
+    const t=PlayBill.supportText(`AI Nile ${APP_VERSION}`);
+    openSheet(`<div class="pw"><h2>تفاصيل للدعم</h2><p class="muted">انسخ النص وأرسله لنا لنعرف سبب المشكلة. لا يحتوي على أي بيانات دفع.</p>
+      <pre class="sup">${esc(t)}</pre>
+      <button class="btn full" onclick="copySupport()">${ic("copy")} نسخ التفاصيل</button></div>`);
   }
 };
+async function copySupport(){const t=PlayBill.supportText(`AI Nile ${APP_VERSION}`);try{await navigator.clipboard.writeText(t);toast("تم النسخ ✓","copy")}catch(e){shareText(t)}}
 const PRO_FEATS=[["route",`${PATHS.filter(x=>x.pro).length} دورات احترافية`,`${L.filter(l=>PATHS[l.p].pro).length} درساً جديداً في البيانات، المحتوى، المشاريع والأمان`],
 ["tool","مشاريع تطبيقية متقدمة","مشاريع لمعرض أعمالك مع خطوات وقائمة تحقق"],
 ["award","شهادات إتمام","شهادة باسمك لكل دورة تنجح في اختبارها النهائي"],
@@ -475,19 +507,42 @@ const PRO_FEATS=[["route",`${PATHS.filter(x=>x.pro).length} دورات احتر�
 ["x","بلا إعلانات","تعلّم بتركيز كامل بدون مقاطعة"]];
 let plan="ANNUAL";
 function openPaywall(reason){
-  const why={hint:"انتهت تلميحات اليوم المجانية 😅",cert:"الشهادات متاحة لمشتركي Pro 🎓",mistakes:"مراجعة الأخطاء من مزايا Pro 🎯",review:"راجعت اليوم! المراجعات الإضافية مع Pro 🧠",project:"المشاريع المتقدمة جزء من Pro 🛠️"}[reason];
-  const pm=Billing.price("MONTHLY"),py=Billing.price("ANNUAL");
-  openSheet(`<div class="pw"><div class="pw-m">${mascot("cheer",110)}</div>
-    <h2>AI Nile <span class="gold">Pro</span></h2><p class="muted">${why||"اطلق العنان لرحلتك الكاملة في الذكاء الاصطناعي"}</p>
-    <div class="pw-f">${PRO_FEATS.map(f=>`<div>${ic(f[0])}<span><b>${f[1]}</b>${f[2]}</span></div>`).join("")}</div>
+  pwReason=reason||"";
+  openSheet(`<div class="pw" id="pwbox"></div>`);
+  paintPaywall();
+  // إن لم تصل الأسعار خلال 12 ثانية نعرض رسالة واضحة بدل انتظار لا ينتهي
+  clearTimeout(pwSlow);pwSlow=setTimeout(()=>{if($("pwbox")&&Billing.native()&&PlayBill.status==="loading"){PlayBill._slow=true;paintPaywall()}},12000);
+}
+function pickPlan(p){plan=p;buzz(10);paintPaywall()}
+function paintPaywall(){
+  const box=$("pwbox");if(!box)return;
+  const why={hint:"انتهت تلميحات اليوم المجانية 😅",cert:"الشهادات متاحة لمشتركي Pro 🎓",mistakes:"مراجعة الأخطاء من مزايا Pro 🎯",review:"راجعت اليوم! المراجعات الإضافية مع Pro 🧠",project:"المشاريع المتقدمة جزء من Pro 🛠️"}[pwReason];
+  const nat=Billing.native(),stt=nat?PlayBill.status:"web";
+  const pm=PlayBill.plan("monthly"),py=PlayBill.plan("yearly");
+  const ready=!nat||stt==="ready";
+  const loading=nat&&stt==="loading"&&!PlayBill._slow;
+  const fail=nat&&(stt==="unavailable"||(stt==="loading"&&PlayBill._slow));
+  const monthsOff=(pm&&py&&pm.micros)?Math.round((1-py.micros/(pm.micros*12))*100):58;
+  const perMonth=py&&py.micros?(py.micros/12e6).toLocaleString("ar-EG",{style:"currency",currency:py.currency,maximumFractionDigits:2}):"";
+  const priceY=nat?(py?py.price:(loading?'<i class="skel"></i>':"—")):"14.99 $";
+  const priceM=nat?(pm?pm.price:(loading?'<i class="skel"></i>':"—")):"1.99 $";
+  const trial=nat?(py&&py.trialDays):7;
+  const sel=plan==="ANNUAL"?py:pm;
+  let cta=`${ic("gem")} اشترك الآن`;
+  if(plan==="ANNUAL"&&trial)cta=`${ic("gem")} ابدأ ${trial} أيام مجاناً`;
+  if(pwBusy)cta=`<span class="spin"></span> جارٍ فتح Google Play…`;
+  box.innerHTML=`<div class="pw-hero"><div class="pw-glow"></div><div class="pw-m">${mascot("cheer",104)}</div>
+    <h2>AI Nile <span class="gold">Pro</span></h2><p class="muted">${why||"اطلق العنان لرحلتك الكاملة في الذكاء الاصطناعي"}</p></div>
+    <div class="pw-f">${PRO_FEATS.map((f,i)=>`<div style="--d:${i*45}ms">${ic(f[0])}<span><b>${f[1]}</b>${f[2]}</span></div>`).join("")}</div>
     <div class="plans">
-      <button class="plan ${plan==="ANNUAL"?"on":""}" onclick="plan='ANNUAL';openPaywall('${reason||""}')"><span class="save">الأوفر</span><b>سنوي</b><span>${py||"السعر من Google Play"}</span></button>
-      <button class="plan ${plan==="MONTHLY"?"on":""}" onclick="plan='MONTHLY';openPaywall('${reason||""}')"><b>شهري</b><span>${pm||"السعر من Google Play"}</span></button>
+      <button class="plan ${plan==="ANNUAL"?"on":""}" onclick="pickPlan('ANNUAL')"><span class="save">وفّر ${monthsOff}%</span><b>سنوي</b><span class="pp">${priceY}</span>${perMonth?`<small>${perMonth} / شهر</small>`:`<small>${trial?trial+" أيام مجاناً":"الأوفر"}</small>`}</button>
+      <button class="plan ${plan==="MONTHLY"?"on":""}" onclick="pickPlan('MONTHLY')"><b>شهري</b><span class="pp">${priceM}</span><small>مرن، ألغِ متى شئت</small></button>
     </div>
-    <button class="btn full" onclick="Billing.buy(plan)">${ic("gem")} اشترك الآن</button>
-    <p class="pw-legal">يتجدد الاشتراك تلقائياً ويمكنك إلغاؤه في أي وقت من Google Play. ${Billing.native()?"":"<br><b>وضع التجربة في المتصفح — لن يتم خصم أي مبلغ.</b>"}</p>
-    ${typeof Account!=="undefined"&&Account.avail()&&!Account.user?`<button class="link" onclick="closeSheet();Account.signIn()">${ic("user")} سجّل الدخول بـ Google لحفظ اشتراكك على كل أجهزتك</button>`:""}
-    <button class="link" onclick="Billing.restore()">استعادة المشتريات</button></div>`);
+    ${fail?`<div class="pw-err">${ic("info")}<div><b>الأسعار لم تصل من Google Play</b><span>${PlayBill.friendly(PlayBill.errCode||"TIMEOUT")}</span>
+      <div class="pw-err-a"><button class="link" onclick="PlayBill._slow=false;PlayBill.retry();paintPaywall()">${ic("refresh")} إعادة المحاولة</button><button class="link" onclick="Billing.support()">تفاصيل للدعم</button></div></div></div>`:""}
+    <button class="btn full pw-cta" ${(!ready||pwBusy||(nat&&!sel))?"disabled":""} onclick="Billing.buy(plan)">${loading?'<span class="spin"></span> جارٍ تحميل الأسعار…':cta}</button>
+    <p class="pw-legal">${plan==="ANNUAL"&&trial?`مجاناً ${trial} أيام ثم ${priceY.replace(/<[^>]+>/g,"")} سنوياً. `:""}يتجدد الاشتراك تلقائياً ويمكنك إلغاؤه في أي وقت من Google Play. ${nat?"":"<br><b>وضع التجربة في المتصفح — لن يتم خصم أي مبلغ.</b>"}</p>
+    <div class="pw-links"><button class="link" onclick="Billing.restore()">استعادة المشتريات</button>${nat?`<span>·</span><button class="link" onclick="Billing.support()">تفاصيل للدعم</button>`:""}</div>`;
 }
 
 // ══════════ المسارات المهنية ══════════
