@@ -59,7 +59,7 @@ await ev(pg, `go('home');openDrawer()`); check(await pg.locator('#drawer.on').co
 await ev(pg, `closeDrawer()`); await pg.waitForTimeout(400); check(await pg.locator('#drawer.on').count() === 0, 'القائمة الجانبية تتقفل');
 await ev(pg, `openAbout()`); check(await pg.locator('.about').count() === 1, 'صفحة عن التطبيق'); await shot(pg, 'about'); await ev(pg, 'closeSheet()');
 await ev(pg, `openCourse(0)`); await pg.waitForTimeout(400); check(await pg.locator('#course.on').count() === 1, 'صفحة الدورة'); await shot(pg, 'course');
-await ev(pg, `openL(lessonsOf(0)[0])`); await pg.waitForTimeout(400); check((await pg.locator('#lbody').innerText()).length > 100, 'الدرس يعرض نصه'); await shot(pg, 'lesson');
+await ev(pg, `openL(lessonsOf(0)[0])`); await pg.waitForTimeout(400); check((await pg.locator('#lbody').innerText()).length > 100, 'الدرس يعرض نصه'); check(await pg.locator('#lbody .lfig svg').count() === 1, 'الدرس فيه رسم توضيحي'); await shot(pg, 'lesson');
 await ev(pg, `startQuiz()`); await ev(pg, `selQ(R.qs[0].ans)`); await pg.locator('#lcomplete .btn.ac').click(); await pg.waitForTimeout(300);
 check((await pg.locator('#qfb').innerText()).length > 0, 'الإجابة تعرض شرحاً'); await shot(pg, 'quiz');
 await ev(pg, `closeTop();closeTop()`);
@@ -69,7 +69,23 @@ await ev(pg, `startReview()`); await pg.waitForTimeout(300); await shot(pg, 'rev
 // الدورات المدفوعة مقفولة بدون اشتراك
 const proP = await ev(pg, 'PATHS.findIndex(p=>p.pro)');
 check(await ev(pg, `pathLocked(${proP})`), 'دورة Pro مقفولة بدون اشتراك');
+
+// كل دروس التطبيق: كل درس يعرض رسماً بدون أخطاء
+const figInfo = await ev(pg, `(()=>{let ok=0,bad=[];for(let i=0;i<L.length;i++){const h=lessonFig(i);if(h.includes('<svg'))ok++;else bad.push(i)}return {ok,bad,n:L.length}})()`);
+check(figInfo.ok === figInfo.n, `رسم توضيحي لكل الدروس (${figInfo.ok}/${figInfo.n})`);
 await pg.close();
+// معرض كل الرسوم (للمراجعة البصرية)
+for (const th of ['dark', 'light']) {
+  const g = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  g.on('pageerror', e => fails.push('[gallery] ' + e.message));
+  await g.route('**/*', r => r.request().url().startsWith('http://localhost') ? r.continue() : r.abort());
+  await g.addInitScript(t => localStorage.setItem('ainile.v2', JSON.stringify({ onboarded: true, theme: t })), th);
+  await g.goto(base); await g.waitForTimeout(1600);
+  await g.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;top:0;left:0;right:0;z-index:99999;background:var(--bg);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px';
+    d.innerHTML = Object.keys(FIGS).map(k => FK.svg([].concat(FIGS[k]()).join(''), k + ': ' + (FIG_CAP[k] || ''))).join(''); document.body.style.overflow = 'visible'; document.body.appendChild(d);
+    document.documentElement.style.height = 'auto'; document.body.style.height = 'auto'; document.getElementById('app').style.display = 'none'; });
+  await g.waitForTimeout(2500); await g.screenshot({ path: path.join(OUT, `00-figs-${th}.png`), fullPage: true }); await g.close();
+}
 
 console.log('▶ native ok (أسعار وشراء)');
 pg = await newApp('ok');

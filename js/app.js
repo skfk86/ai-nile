@@ -245,8 +245,15 @@ function lockedTap(p){
 
 // ── صفحة الدرس + محرك الأسئلة ──────────────────────────
 let R=null;
-function renderBlocks(l){
+function renderBlocks(l,li){
+  let figDone=li==null;
   return l.body.map(s=>{
+    const fig=(!figDone&&s.p)?(figDone=true,typeof lessonFig==="function"?lessonFig(li):""):"";
+    return blockHTML(s)+fig;
+  }).join("");
+}
+function blockHTML(s){
+  return [s].map(s=>{
     if(s.h)return `<h2 class="ls-h">${s.h}</h2>`;
     if(s.p)return `<p class="ls-p">${s.p}</p>`;
     if(s.t)return `<div class="ls-tip">${mascot("wink",40)}<span><b>نصيحة نيلو:</b> ${s.t}</span></div>`;
@@ -267,7 +274,7 @@ function openL(i){
   R={mode:"lesson",li:i,qs:qsOf(i),k:-1,first:true};
   openLP(l.t,`${pos}/${ids.length}`,pos/ids.length*100);
   $("lbody").innerHTML=`<div class="lmeta" style="--c:${PCOL[l.p%PCOL.length]}"><span>${PATHS[l.p].t}</span><span>${ic("clock")} ${l.m} دقائق</span><span>${ic("spark")} ${nQ(R.qs.length)}</span></div>`
-    +renderBlocks(l)
+    +renderBlocks(l,i)
     +`<div class="readyq">${bubble("happy",S.done[i]?"راجعت الدرس؟ يمكنك إعادة الاختبار لتثبيت المعلومات 💪":`هل فهمت الدرس؟ هيا نختبر فهمك بـ ${nQ(R.qs.length)}!`,64)}</div>`;
   $("lcomplete").innerHTML=`<button class="btn full" onclick="startQuiz()">${ic("spark")} ابدأ الاختبار</button>`;
   $("lbody").scrollTop=0;
