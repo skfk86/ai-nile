@@ -522,8 +522,8 @@ function paintPaywall(){
   const ready=!nat||stt==="ready";
   const loading=nat&&stt==="loading"&&!PlayBill._slow;
   const fail=nat&&(stt==="unavailable"||(stt==="loading"&&PlayBill._slow));
-  const monthsOff=(pm&&py&&pm.micros)?Math.round((1-py.micros/(pm.micros*12))*100):58;
-  const perMonth=py&&py.micros?(py.micros/12e6).toLocaleString("ar-EG",{style:"currency",currency:py.currency,maximumFractionDigits:2}):"";
+  const monthsOff=(pm&&py&&pm.micros)?Math.round((1-py.micros/(pm.micros*12))*100):(nat?0:37);
+  const perMonth=py&&py.micros?(py.micros/12e6).toLocaleString("en-US",{style:"currency",currency:py.currency,maximumFractionDigits:2}):"";
   const priceY=nat?(py?py.price:(loading?'<i class="skel"></i>':"—")):"14.99 $";
   const priceM=nat?(pm?pm.price:(loading?'<i class="skel"></i>':"—")):"1.99 $";
   const trial=nat?(py&&py.trialDays):7;
@@ -535,7 +535,7 @@ function paintPaywall(){
     <h2>AI Nile <span class="gold">Pro</span></h2><p class="muted">${why||"اطلق العنان لرحلتك الكاملة في الذكاء الاصطناعي"}</p></div>
     <div class="pw-f">${PRO_FEATS.map((f,i)=>`<div style="--d:${i*45}ms">${ic(f[0])}<span><b>${f[1]}</b>${f[2]}</span></div>`).join("")}</div>
     <div class="plans">
-      <button class="plan ${plan==="ANNUAL"?"on":""}" onclick="pickPlan('ANNUAL')"><span class="save">وفّر ${monthsOff}%</span><b>سنوي</b><span class="pp">${priceY}</span>${perMonth?`<small>${perMonth} / شهر</small>`:`<small>${trial?trial+" أيام مجاناً":"الأوفر"}</small>`}</button>
+      <button class="plan ${plan==="ANNUAL"?"on":""}" onclick="pickPlan('ANNUAL')"><span class="save">${monthsOff>0?`وفّر ${monthsOff}%`:"الأوفر"}</span><b>سنوي</b><span class="pp">${priceY}</span>${perMonth?`<small>${perMonth} / شهر</small>`:`<small>${trial?trial+" أيام مجاناً":"الأوفر"}</small>`}</button>
       <button class="plan ${plan==="MONTHLY"?"on":""}" onclick="pickPlan('MONTHLY')"><b>شهري</b><span class="pp">${priceM}</span><small>مرن، ألغِ متى شئت</small></button>
     </div>
     ${fail?`<div class="pw-err">${ic("info")}<div><b>الأسعار لم تصل من Google Play</b><span>${PlayBill.friendly(PlayBill.errCode||"TIMEOUT")}</span>

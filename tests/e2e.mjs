@@ -18,7 +18,7 @@ const mockScript = mode => `(() => {
     { basePlanId: 'monthly', offerId: null, offerToken: 'tm', phases: [{ price: 'US$1.99', micros: 1990000, currency: 'USD', period: 'P1M' }] },
     { basePlanId: 'yearly', offerId: null, offerToken: 'ty', phases: [{ price: 'US$14.99', micros: 14990000, currency: 'USD', period: 'P1Y' }] },
     { basePlanId: 'yearly', offerId: 'trial7d', offerToken: 'ty7', phases: [{ price: 'Free', micros: 0, currency: 'USD', period: 'P1W' }, { price: 'US$14.99', micros: 14990000, currency: 'USD', period: 'P1Y' }] }];
-  let owned = [];
+  let owned = JSON.parse(sessionStorage.getItem('mockOwned') || '[]');
   window.__bought = null;
   const PB = {
     addListener: (e, f) => { (L[e] = L[e] || []).push(f); return Promise.resolve({ remove() {} }); },
@@ -27,7 +27,7 @@ const mockScript = mode => `(() => {
       ? '{ code: "BILLING_UNAVAILABLE", responseCode: 3, debugMessage: "Billing Unavailable", products: [], unfetched: [] }'
       : '{ code: "OK", responseCode: 0, products: [{ productId: ids[0], offers }], unfetched: [] }'}),
     getPurchases: () => Promise.resolve({ code: "OK", purchases: owned }),
-    purchase: ({ productId, offerToken }) => { window.__bought = offerToken; owned = [{ products: [productId], state: 1, acknowledged: false, token: 'x' }];
+    purchase: ({ productId, offerToken }) => { window.__bought = offerToken; owned = [{ products: [productId], state: 1, acknowledged: false, token: 'x' }]; sessionStorage.setItem('mockOwned', JSON.stringify(owned));
       const r = { code: "OK", responseCode: 0, purchases: owned }; setTimeout(() => fire('purchasesUpdated', r), 10); return Promise.resolve(r); },
     manage: () => Promise.resolve()
   };

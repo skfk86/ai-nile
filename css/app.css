@@ -315,7 +315,7 @@ nav button.on::before{content:"";position:absolute;top:-6px;width:28px;height:3p
 
 /* ── شاشة الاشتراك 3.2 ── */
 .pw-hero{position:relative;padding-top:4px}
-.pw-glow{position:absolute;inset:-30px 10% auto;height:170px;background:radial-gradient(closest-side,#e6b45040,transparent);filter:blur(6px);pointer-events:none;animation:pwglow 3.2s ease-in-out infinite alternate}
+.pw-glow{position:absolute;inset:-30px 10% auto;height:170px;background:radial-gradient(closest-side,#e6b45038,#e6b45000);pointer-events:none;animation:pwglow 3.2s ease-in-out infinite alternate}
 @keyframes pwglow{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.05)}}
 .pw-hero .pw-m{position:relative;animation:pwfloat 3s ease-in-out infinite}
 @keyframes pwfloat{50%{transform:translateY(-6px)}}

@@ -34,7 +34,7 @@ const SCENES = [
   { id: '05-practice', title: 'مراجعة ذكية يومية', sub: 'ثبّت ما تعلّمته وراجع أخطاءك', go: "closeTop();closeTop();go('practice')" },
   { id: '06-stats', title: 'تابع تقدّمك وإنجازاتك', sub: 'مستويات وسلسلة أيام وشارات', go: "go('me')" },
   { id: '07-drawer', title: 'كل شيء في متناولك', sub: 'قائمة منظّمة وتصميم مريح للعين', go: "go('home');openDrawer()" },
-  { id: '08-pro', title: 'AI Nile Pro', sub: 'كل الدورات والشهادات بلا إعلانات', go: "closeDrawer();openPaywall()", wait: 1600 },
+  { id: '08-pro', title: 'AI Nile Pro', sub: 'كل الدورات والشهادات بلا إعلانات', go: "closeDrawer();openPaywall();setTimeout(()=>{const s=document.getElementById('sheet');s.scrollTop=s.scrollHeight},700)", wait: 1800 },
 ];
 const frame = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
 for (const sc of SCENES) {
