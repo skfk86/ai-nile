@@ -275,6 +275,7 @@ function openL(i){
   openLP(l.t,`${pos}/${ids.length}`,pos/ids.length*100);
   $("lbody").innerHTML=`<div class="lmeta" style="--c:${PCOL[l.p%PCOL.length]}"><span>${PATHS[l.p].t}</span><span>${ic("clock")} ${l.m} دقائق</span><span>${ic("spark")} ${nQ(R.qs.length)}</span></div>`
     +renderBlocks(l,i)
+    +(typeof lessonMap==="function"?lessonMap(i):"")
     +`<div class="readyq">${bubble("happy",S.done[i]?"راجعت الدرس؟ يمكنك إعادة الاختبار لتثبيت المعلومات 💪":`هل فهمت الدرس؟ هيا نختبر فهمك بـ ${nQ(R.qs.length)}!`,64)}</div>`;
   $("lcomplete").innerHTML=`<button class="btn full" onclick="startQuiz()">${ic("spark")} ابدأ الاختبار</button>`;
   $("lbody").scrollTop=0;
@@ -468,7 +469,7 @@ const shareProgress=()=>shareText(`أتعلّم الذكاء الاصطناعي 
 // المنتج: ainile_pro · خطتان: monthly و yearly (تجربة مجانية على السنوي للمؤهلين)
 // في المتصفح فقط: وضع تجربة لاختبار الواجهة.
 // ═══════════════════════════════════════════════════════════
-const PRO_PRODUCT="ainile_pro", APP_VERSION="3.3.0";
+const PRO_PRODUCT="ainile_pro", APP_VERSION="3.4.0";
 let pwReason="",pwBusy=false,pwSlow=null;
 const Billing={
   native(){return PlayBill.native()},

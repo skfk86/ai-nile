@@ -73,6 +73,17 @@ check(await ev(pg, `pathLocked(${proP})`), 'دورة Pro مقفولة بدون �
 // كل دروس التطبيق: كل درس يعرض رسماً بدون أخطاء
 const figInfo = await ev(pg, `(()=>{let ok=0,bad=[];for(let i=0;i<L.length;i++){const h=lessonFig(i);if(h.includes('<svg'))ok++;else bad.push(i)}return {ok,bad,n:L.length}})()`);
 check(figInfo.ok === figInfo.n, `رسم توضيحي لكل الدروس (${figInfo.ok}/${figInfo.n})`);
+const mapInfo = await ev(pg, `(()=>{let ok=0,bad=[];for(let i=0;i<L.length;i++){const h=lessonMap(i);if(h.includes('lm-node')&&!/undefined|NaN/.test(h))ok++;else bad.push(i)}return {ok,bad,n:L.length}})()`);
+check(mapInfo.ok === mapInfo.n, `ملخّص بصري لكل الدروس (${mapInfo.ok}/${mapInfo.n})` + (mapInfo.bad.length ? ' ناقص: ' + mapInfo.bad.slice(0, 10).join(',') : ''));
+// لقطات قريبة للرسوم والملخّص في 4 دروس
+await ev(pg, 'S.pro=true;S.bonusXp=5000');
+for (const li of [1, 20, 60, 150]) {
+  await ev(pg, `closeTop();closeTop();openL(${li})`); await pg.waitForTimeout(1600);
+  const f = pg.locator('#lbody .lfig'); if (await f.count()) await f.screenshot({ path: path.join(OUT, `00-fig-l${li}.png`) });
+  const m = pg.locator('#lbody .lmap'); check(await m.count() === 1, `ملخّص الدرس ${li} ظاهر`);
+  await m.scrollIntoViewIfNeeded(); await pg.waitForTimeout(1500); await m.screenshot({ path: path.join(OUT, `00-map-l${li}.png`) });
+}
+await ev(pg, 'closeTop();closeTop();S.pro=false;S.bonusXp=0;save();render()');
 await pg.close();
 // معرض كل الرسوم (للمراجعة البصرية)
 for (const th of ['dark', 'light']) {
