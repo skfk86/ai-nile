@@ -468,7 +468,7 @@ const shareProgress=()=>shareText(`أتعلّم الذكاء الاصطناعي 
 // المنتج: ainile_pro · خطتان: monthly و yearly (تجربة مجانية على السنوي للمؤهلين)
 // في المتصفح فقط: وضع تجربة لاختبار الواجهة.
 // ═══════════════════════════════════════════════════════════
-const PRO_PRODUCT="ainile_pro", APP_VERSION="3.2.0";
+const PRO_PRODUCT="ainile_pro", APP_VERSION="3.3.0";
 let pwReason="",pwBusy=false,pwSlow=null;
 const Billing={
   native(){return PlayBill.native()},
